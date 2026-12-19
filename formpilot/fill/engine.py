@@ -14,6 +14,16 @@ from pathlib import Path
 
 import pymupdf
 
+from formpilot.extract import inspect_pdf
+from formpilot.extract.models import FormStructure
+from formpilot.fill.overflow import (
+    ContinuationSheet,
+    CopyInfo,
+    add_continuation_sheets,
+    add_section_copies,
+    copy_name,
+)
+
 Value = str | bool
 
 
@@ -23,24 +33,52 @@ class FillReport:
     written: dict[str, Value] = field(default_factory=dict)  # fields actually set
     unknown: list[str] = field(default_factory=list)  # values with no matching field
     warnings: list[str] = field(default_factory=list)
+    copies: list[CopyInfo] = field(default_factory=list)  # appended section copies
+    continuation_pages: int = 0
+    continuation_rows: int = 0
+
+    @property
+    def pages_added(self) -> int:
+        return sum(c.pages for c in self.copies) + self.continuation_pages
 
     @property
     def count(self) -> int:
         return len(self.written)
 
 
-def fill_pdf(source: str | Path, values: dict[str, Value], out: str | Path) -> FillReport:
+def fill_pdf(
+    source: str | Path,
+    values: dict[str, Value],
+    out: str | Path,
+    *,
+    copies: dict[str, list[dict[str, Value]]] | None = None,
+    continuation: list[ContinuationSheet] | None = None,
+    form: FormStructure | None = None,
+) -> FillReport:
     """Fill ``source`` with ``values`` and save to ``out``. Blank values (``""``,
     ``False``) leave the field untouched. Anything that can't be written
     exactly (over-length text, a dropdown value that isn't an option) is
     reported in ``warnings``, never silently changed, except truncation to the
-    field's character limit, which is also reported."""
+    field's character limit, which is also reported.
+
+    Overflow: ``copies`` ({section path: [values per extra copy]}) appends copies of
+    that section's pages and fills them; ``continuation`` appends text sheets for table
+    rows that did not fit. Both need the form's structure (read from the PDF if not given)."""
     out = Path(out)
     report = FillReport(out=out)
     seen: set[str] = set()
     with pymupdf.open(source) as doc:
         if not doc.is_form_pdf:
             raise ValueError("This PDF has no fillable form fields.")
+        values = dict(values)
+        if copies:
+            form = form or inspect_pdf(source)
+            report.copies = add_section_copies(
+                doc, form, {s: len(c) for s, c in copies.items() if c}
+            )
+            for section, items in copies.items():
+                for n, item in enumerate(items, start=2):
+                    values.update({copy_name(section, n, k): v for k, v in item.items()})
         for page in doc:
             for w in list(page.widgets()):
                 name = w.field_name
@@ -49,6 +87,10 @@ def fill_pdf(source: str | Path, values: dict[str, Value], out: str | Path) -> F
                     continue
                 _set_widget(doc, w, values[name], report)
         report.unknown = sorted(k for k in values if k not in seen)
+        if continuation:
+            report.continuation_pages, report.continuation_rows = add_continuation_sheets(
+                doc, continuation
+            )
         out.parent.mkdir(parents=True, exist_ok=True)
         doc.save(out, garbage=3, deflate=True)
     return report

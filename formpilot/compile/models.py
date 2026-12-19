@@ -98,6 +98,12 @@ class FormMapping:
     repeat_group_bindings: list[RepeatGroupBinding] = field(default_factory=list)
     unmapped_fields: list[Unmapped] = field(default_factory=list)
     issues: list[Issue] = field(default_factory=list)
+    # Sections whose pages are copied for extra items, besides those the form marks
+    # "copy and complete" (a reviewer can add to this list).
+    copy_sections: list[str] = field(default_factory=list)
+    approved_by: str = ""
+    approved_at: str = ""  # UTC, ISO 8601
+    approval_notes: str = ""
     schema_version: str = SCHEMA_VERSION
 
     @property

@@ -32,6 +32,11 @@ def main(argv: list[str] | None = None) -> int:
     src = f.add_mutually_exclusive_group(required=True)
     src.add_argument("--profile", type=Path, help="provider profile JSON (see profiles/)")
     src.add_argument("--values", type=Path, help="JSON of field values (golden file or flat map)")
+    f.add_argument(
+        "--mapping",
+        type=Path,
+        help="an APPROVED mapping (see 'formpilot approve'); used with --profile instead of the field key",
+    )
     f.add_argument("--out", type=Path, required=True, help="where to write the filled PDF")
     f.add_argument("--form", help="field key to use (default: detected from the PDF)")
 
@@ -59,7 +64,32 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--sections", help="comma-separated section paths to compile, e.g. 2,4/B")
     c.add_argument("--max-fields", type=int, help="split sections larger than this (default 120)")
 
+    c.add_argument(
+        "--from-keys",
+        action="store_true",
+        help="offline: solve the mapping from the bundled answer keys instead of calling a model",
+    )
+
+    r = sub.add_parser("review", help="Summarise a draft mapping for a human reviewer.")
+    r.add_argument("mapping", type=Path)
+    r.add_argument("--pdf", type=Path, help="the form; checks the fingerprint and re-validates")
+    r.add_argument("--out", type=Path, help="also write the review as Markdown")
+
+    ap = sub.add_parser("approve", help="Re-validate a mapping and mark it approved.")
+    ap.add_argument("mapping", type=Path)
+    ap.add_argument("--pdf", type=Path, required=True, help="the form it was compiled for")
+    ap.add_argument("--by", help="who approved it (default: the current user)")
+    ap.add_argument("--notes", help="approval notes recorded in the mapping")
+    ap.add_argument("--out", type=Path, help="write the approved mapping here (default: in place)")
+    ap.add_argument(
+        "--force", action="store_true", help="accept validation warnings (never errors)"
+    )
+
     args = parser.parse_args(argv)
+    if args.command == "review":
+        return _review(args)
+    if args.command == "approve":
+        return _approve(args)
     if args.command == "inspect":
         return _inspect(args)
     if args.command == "compile":
@@ -110,6 +140,28 @@ def _compile(args) -> int:
     if form is None:
         return 2
     sections = [s for s in (args.sections or "").split(",") if s.strip()] or None
+    if args.from_keys:
+        from formpilot.compile.bootstrap import solve_from_keys
+
+        if not args.out:
+            print("error: --out is required with --from-keys", file=sys.stderr)
+            return 2
+        try:
+            m = solve_from_keys(form)
+        except ValueError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+        save_mapping(m, args.out)
+        print(f"Form      {m.form_name}")
+        print(f"Solver    {m.compiler.model} (offline, no model)")
+        print(
+            f"Mapping   {len(m.field_bindings)} field bindings, {len(m.repeat_group_bindings)} repeat groups, "
+            f"{len(m.unmapped_fields)} unmapped, extra copy sections: {', '.join(m.copy_sections) or 'none'}"
+        )
+        print(
+            f"Wrote {args.out}  (status: draft; next: formpilot review {args.out} --pdf {args.pdf})"
+        )
+        return 0
     try:
         if args.dry_run:
             report = dry_run(form, sections, args.max_fields)
@@ -179,53 +231,170 @@ def _compile(args) -> int:
 
 
 def _fill(args) -> int:
+    from dataclasses import replace
+
     from formpilot.evals.scoring import score
     from formpilot.fill import (
+        MappingError,
         NoKeyForForm,
         base_values,
+        continuation_sheets,
+        continuation_text,
+        evaluate,
         fill_pdf,
         golden_from_profile,
         golden_from_values,
-        overflow_count,
+        load_approved_mapping,
         read_values,
-        without_overflow,
     )
+    from formpilot.schema import load_profile
 
     form = _load_form(args.pdf)
     if form is None:
         return 2
+    if args.mapping and not args.profile:
+        print("error: --mapping needs --profile (the data to fill with)", file=sys.stderr)
+        return 2
+    golden = None
+    warnings: list[str] = []
     try:
-        if args.profile:
-            golden = golden_from_profile(args.profile, form, args.form)
+        if args.mapping:
+            mapping = load_approved_mapping(args.mapping, form)
+            plan = evaluate(mapping, form, load_profile(args.profile))
+            values, copies, sheets, warnings = (
+                plan.values,
+                plan.copies,
+                plan.continuation,
+                plan.warnings,
+            )
+            source = (
+                f"approved mapping {args.mapping.name} "
+                f"(approved by {mapping.get('approved_by') or '?'} at {mapping.get('approved_at') or '?'})"
+            )
+            try:  # informational cross-check against the hand-written key, when there is one
+                golden = golden_from_profile(args.profile, form, args.form)
+            except NoKeyForForm:
+                golden = None
         else:
-            golden = golden_from_values(args.values, form)
-    except (NoKeyForForm, InvalidProfile) as e:
+            golden = (
+                golden_from_profile(args.profile, form, args.form)
+                if args.profile
+                else golden_from_values(args.values, form)
+            )
+            values, copies, sheets = (
+                base_values(golden),
+                golden.copies,
+                continuation_sheets(golden, form),
+            )
+            source = f"{golden.form} field key, profile '{golden.profile_id}'"
+    except (MappingError, NoKeyForForm, InvalidProfile) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     except (OSError, ValueError) as e:  # missing file, bad JSON
         print(f"error: cannot read {args.profile or args.values}: {e}", file=sys.stderr)
         return 2
 
-    report = fill_pdf(args.pdf, base_values(golden), args.out)
-    result = score(without_overflow(golden), read_values(args.out), form)
-    scored = result.scored
-    ok = sum(r.match for r in scored)
-
+    report = fill_pdf(args.pdf, values, args.out, copies=copies, continuation=sheets, form=form)
+    back = read_values(args.out)
     print(f"Form      {form.title}")
-    print(f"Source    {golden.form} field key, profile '{golden.profile_id}'")
+    print(f"Source    {source}")
     print(f"Filled    {report.count} fields -> {args.out}")
-    print(f"Read-back {ok}/{len(scored)} filled values match ({result.accuracy:.0%})")
+    if report.pages_added:
+        parts = [
+            f"{sum(1 for c in report.copies if c.section == s)} extra copy/copies of Section {s}"
+            for s in dict.fromkeys(c.section for c in report.copies)
+        ]
+        if report.continuation_rows:
+            parts.append(
+                f"{report.continuation_rows} table row(s) on {report.continuation_pages} continuation page(s)"
+            )
+        print(f"Overflow  +{report.pages_added} page(s): " + "; ".join(parts))
+    ok = True
+    if report.continuation_rows:
+        text = continuation_text(str(args.out))
+        want = [str(v)[:8] for s in sheets for r in s.rows for v in r.values() if str(v).strip()]
+        found = sum(1 for w in want if w in text)
+        print(f"Continuation read-back {found}/{len(want)} values found on the added pages")
+        ok = found == len(want)
+    if golden is not None:
+        result = score(replace(golden, continuation={}), back, form)
+        n, scored = sum(r.match for r in result.scored), len(result.scored)
+        label = (
+            "Read-back" if not args.mapping else "Cross-check vs hand-written key (informational)"
+        )
+        print(f"{label} {n}/{scored} values match ({result.accuracy:.0%})")
+        if not args.mapping:
+            ok = ok and result.accuracy == 1.0
+    for w in warnings[:8]:
+        print(f"warning: {w}", file=sys.stderr)
+    if len(warnings) > 8:
+        print(f"warning: ... and {len(warnings) - 8} more", file=sys.stderr)
     for w in report.warnings:
         print(f"warning: {w}", file=sys.stderr)
     if report.unknown:
         print(f"warning: no such field on the form: {', '.join(report.unknown)}", file=sys.stderr)
-    if n := overflow_count(golden):
-        print(
-            f"note: {n} overflow item(s) need copied pages or continuation rows; "
-            "not filled in this version",
-            file=sys.stderr,
-        )
-    return 0 if result.accuracy == 1.0 and not report.unknown else 1
+    return 0 if ok and not report.unknown else 1
+
+
+def _read_mapping(path: Path):
+    from formpilot.compile import MappingFormatError, load_mapping
+
+    try:
+        return load_mapping(path)
+    except OSError as e:
+        print(f"error: cannot read {path}: {e.strerror or e}", file=sys.stderr)
+    except MappingFormatError as e:
+        print(f"error: {e}", file=sys.stderr)
+    return None
+
+
+def _review(args) -> int:
+    from formpilot.compile.review import render_review
+    from formpilot.compile.validate import validate_mapping
+
+    m = _read_mapping(args.mapping)
+    if m is None:
+        return 2
+    form = None
+    if args.pdf:
+        form = _load_form(args.pdf)
+        if form is None:
+            return 2
+    text = render_review(m, form)
+    print(text, end="")
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(text)
+        print(f"Wrote {args.out}")
+    if form and (
+        m.form_fingerprint != form.fingerprint
+        or any(i.level == "error" for i in validate_mapping(m, form))
+    ):
+        return 1
+    return 0
+
+
+def _approve(args) -> int:
+    from formpilot.compile import save_mapping
+    from formpilot.compile.review import ApprovalBlocked, approve
+
+    m = _read_mapping(args.mapping)
+    form = _load_form(args.pdf)
+    if m is None or form is None:
+        return 2
+    try:
+        approved = approve(m, form, by=args.by, notes=args.notes or "", force=args.force)
+    except ApprovalBlocked as e:
+        print(f"not approved: {e}", file=sys.stderr)
+        return 1
+    out = args.out or args.mapping
+    save_mapping(approved, out)
+    print(f"Approved  {approved.form_name}")
+    print(f"By        {approved.approved_by} at {approved.approved_at}")
+    print(
+        f"Wrote     {out}  (fill with: formpilot fill {args.pdf} --profile PROFILE --mapping {out} --out OUT.pdf)"
+    )
+    return 0
 
 
 def render_outline(form: FormStructure, show_fields: bool = False) -> str:
