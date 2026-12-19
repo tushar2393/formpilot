@@ -1,0 +1,226 @@
+{
+  "schema_version": "1.0",
+  "form_fingerprint": "v1:89b93a63e7ef409e218f979b76d3550dafba660d90d78462b1b38c5af0b0f68f",
+  "form_name": "FormPilot Edge-Case Test Form (synthetic, not a real form)",
+  "status": "draft",
+  "compiled_at": "2026-12-19T08:36:47Z",
+  "compiler": {
+    "provider": "openrouter",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "input_tokens": 7506,
+    "output_tokens": 4731,
+    "latency_ms": 74385,
+    "calls": 1,
+    "chunks": 1
+  },
+  "field_bindings": [
+    {
+      "field_name": "adverse_yes",
+      "profile_path": "adverse_history.has_any",
+      "transform": "checkbox_equals",
+      "params": {
+        "equals": true
+      },
+      "confidence": "high"
+    },
+    {
+      "field_name": "adverse_no",
+      "profile_path": "adverse_history.has_any",
+      "transform": "checkbox_equals",
+      "params": {
+        "equals": false
+      },
+      "confidence": "high"
+    },
+    {
+      "field_name": "id_first",
+      "profile_path": "identity.name.first",
+      "transform": "as_is",
+      "confidence": "high"
+    },
+    {
+      "field_name": "id_last",
+      "profile_path": "identity.name.last",
+      "transform": "as_is",
+      "confidence": "high"
+    },
+    {
+      "field_name": "dob_mm",
+      "profile_path": "identity.date_of_birth",
+      "transform": "date_format",
+      "params": {
+        "format": "MM"
+      },
+      "confidence": "high"
+    },
+    {
+      "field_name": "dob_dd",
+      "profile_path": "identity.date_of_birth",
+      "transform": "date_format",
+      "params": {
+        "format": "DD"
+      },
+      "confidence": "high"
+    },
+    {
+      "field_name": "dob_yyyy",
+      "profile_path": "identity.date_of_birth",
+      "transform": "date_format",
+      "params": {
+        "format": "YYYY"
+      },
+      "confidence": "high"
+    },
+    {
+      "field_name": "ssn",
+      "profile_path": "identity.ssn",
+      "transform": "digits",
+      "confidence": "high"
+    },
+    {
+      "field_name": "phone_area",
+      "profile_path": "correspondence_address.contact.phone",
+      "transform": "split",
+      "params": {
+        "separator": "-",
+        "part": 0
+      },
+      "confidence": "high"
+    },
+    {
+      "field_name": "phone_prefix",
+      "profile_path": "correspondence_address.contact.phone",
+      "transform": "split",
+      "params": {
+        "separator": "-",
+        "part": 1
+      },
+      "confidence": "high"
+    },
+    {
+      "field_name": "phone_line",
+      "profile_path": "correspondence_address.contact.phone",
+      "transform": "split",
+      "params": {
+        "separator": "-",
+        "part": 2
+      },
+      "confidence": "high"
+    },
+    {
+      "field_name": "practice_state",
+      "profile_path": "practice_locations[0].address.state",
+      "transform": "state_code",
+      "confidence": "medium",
+      "notes": "Combobox limited to CA,NY,TX,WA; profile may have other states"
+    },
+    {
+      "field_name": "practice_name",
+      "profile_path": "practice.legal_business_name",
+      "transform": "truncate",
+      "params": {
+        "max_len": 20
+      },
+      "confidence": "high"
+    },
+    {
+      "field_name": "billing_same",
+      "profile_path": "special_payments_address.same_as",
+      "transform": "checkbox_equals",
+      "params": {
+        "equals": "practice_location"
+      },
+      "confidence": "low",
+      "notes": "Single checkbox; profile value is string 'practice_location' or 'correspondence'"
+    }
+  ],
+  "repeat_group_bindings": [
+    {
+      "group_id": "2#table1",
+      "array": "licenses",
+      "roles": [
+        {
+          "role": "license_number",
+          "profile_path": "licenses[i].number",
+          "transform": "as_is",
+          "confidence": "high"
+        },
+        {
+          "role": "state",
+          "profile_path": "licenses[i].state",
+          "transform": "as_is",
+          "confidence": "high"
+        },
+        {
+          "role": "expiration_date",
+          "profile_path": "licenses[i].effective_date",
+          "transform": "date_format",
+          "params": {
+            "format": "MM/DD/YYYY"
+          },
+          "confidence": "medium",
+          "notes": "Label conflict: form says EXPIRATION DATE, profile has effective_date"
+        }
+      ],
+      "unmapped_roles": [],
+      "confidence": "high",
+      "notes": "Form label 'EXPIRATION DATE' maps to profile's effective_date"
+    },
+    {
+      "group_id": "3#table1",
+      "array": "adverse_history.items",
+      "roles": [
+        {
+          "role": "action",
+          "profile_path": "adverse_history.items[i].action",
+          "transform": "as_is",
+          "confidence": "high"
+        },
+        {
+          "role": "date",
+          "profile_path": "adverse_history.items[i].date",
+          "transform": "date_format",
+          "params": {
+            "format": "MM/DD/YYYY"
+          },
+          "confidence": "high"
+        }
+      ],
+      "unmapped_roles": [],
+      "confidence": "high",
+      "notes": ""
+    }
+  ],
+  "unmapped_fields": [
+    {
+      "field_name": "enrollment_type",
+      "reason": "no matching profile path for enrollment type (Individual/Group)"
+    }
+  ],
+  "issues": [
+    {
+      "level": "warning",
+      "where": "field:practice_state",
+      "message": "multi-state: 'NV' is not an option (['CA', 'NY', 'TX', 'WA'])"
+    },
+    {
+      "level": "warning",
+      "where": "field:practice_state",
+      "message": "simple: 'OR' is not an option (['CA', 'NY', 'TX', 'WA'])"
+    },
+    {
+      "level": "warning",
+      "where": "field:practice_state",
+      "message": "sparse: 'VT' is not an option (['CA', 'NY', 'TX', 'WA'])"
+    },
+    {
+      "level": "warning",
+      "where": "field:practice_name",
+      "message": "many-locations: truncated 28 characters to 20"
+    }
+  ],
+  "copy_sections": [],
+  "approved_by": "",
+  "approved_at": "",
+  "approval_notes": ""
+}

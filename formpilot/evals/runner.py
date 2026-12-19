@@ -286,8 +286,10 @@ def compiler_summary(
     inp, out = int(c.get("input_tokens") or 0), int(c.get("output_tokens") or 0)
     model = c.get("model") or ""
     if price_in is None or price_out is None:
+        if model.endswith(":free"):  # OpenRouter free-tier models cost nothing
+            price_in = price_out = 0.0
         table = next((p for k, p in _PRICES.items() if model.startswith(k)), None)
-        if table is not None:
+        if table is not None and price_in is None:
             price_in, price_out = table
     cost = None
     if price_in is not None and price_out is not None:

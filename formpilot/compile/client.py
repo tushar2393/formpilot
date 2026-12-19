@@ -97,15 +97,26 @@ def parse_json_text(text: str) -> Any:
 Transport = Callable[[str, dict[str, str], bytes], tuple[int, bytes]]
 
 
+def _timeout() -> int:
+    try:
+        return max(10, int(os.environ.get("FORMPILOT_TIMEOUT", "600")))
+    except ValueError:
+        return 600
+
+
 def urllib_transport(url: str, headers: dict[str, str], body: bytes) -> tuple[int, bytes]:
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=300) as resp:
+        with urllib.request.urlopen(req, timeout=_timeout()) as resp:
             return resp.status, resp.read()
     except urllib.error.HTTPError as e:
         return e.code, e.read()
     except urllib.error.URLError as e:
         raise ModelError(f"could not reach {url}: {e.reason}") from None
+    except TimeoutError:  # a slow model: report the chunk as failed instead of crashing the compile
+        raise ModelError(
+            f"no reply from {url} within {_timeout()}s (raise FORMPILOT_TIMEOUT for slow models)"
+        ) from None
 
 
 def _post_json(transport: Transport, url: str, headers: dict, payload: dict, retries: int = 2):
