@@ -17,9 +17,10 @@ cost results) arrives with milestone 9.
 |---|---|
 | 1. Form inspection and extraction, outline CLI | done |
 | 2. Provider schema, synthetic profiles, transforms, golden data, scoring | done |
-| 3. Compile step with Claude | next |
+| 3. Compile step (model maps a form once, provider-agnostic) | done: `formpilot compile` writes a validated draft mapping |
+| 4. Human review and approval of a mapping | next |
 | 5. Deterministic fill engine (first cut: `formpilot fill`) | done, using the hand-written field keys as the mapping |
-| 4, 6 to 9 | planned |
+| 6 to 9 | planned |
 
 ## Quick start
 
@@ -31,8 +32,31 @@ formpilot inspect forms/cms-855i.pdf --fields   # every field under its section
 formpilot inspect forms/cms-855i.pdf --json out/cms-855i.json
 formpilot fill forms/cms-855i.pdf --profile profiles/simple.json --out out/cms-855i-filled.pdf
 formpilot fill forms/edge-case-test-form.pdf --profile profiles/simple.json --out out/edge-case-filled.pdf
+formpilot compile forms/cms-855i.pdf --dry-run      # chunks and prompt sizes, no API call
+export ANTHROPIC_API_KEY=...                          # or OPENAI_API_KEY / XAI_API_KEY / OPENROUTER_API_KEY
+formpilot compile forms/cms-855i.pdf --out out/cms-855i.mapping.json
 pytest
 ```
+
+## Compiling a mapping
+
+`formpilot compile PDF --out MAPPING.json [--provider auto|anthropic|openai|xai|openrouter|custom] [--model M] [--base-url URL] [--sections 2,4/B] [--dry-run]`
+
+A model reads the form once, one outline section at a time, and proposes for every field which
+profile path feeds it and which transform to apply. The result is a **draft** `FormMapping`
+(`schema_version 1.0`, JSON) that a person reviews in milestone 4; only approved mappings will drive fills.
+
+- **Any provider.** The client is a small protocol on the standard library (`urllib`), no SDK needed.
+  `--provider auto` picks whichever key is set: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `XAI_API_KEY`
+  (Grok, api.x.ai) or `OPENROUTER_API_KEY`. Any OpenAI-compatible server works with `--base-url` and
+  `FORMPILOT_API_KEY`. Switching provider is a flag, not a code change. A new API shape is one class with a
+  `complete_json` method (`formpilot/compile/client.py`).
+- **Nothing is trusted.** Every binding is checked against the form (real field, no duplicates), the profile
+  schema (real path) and the transform library (real name, valid params, a dry run on the sample profiles).
+  Invalid bindings are dropped, the field is listed as unmapped with the reason, and the problem is recorded
+  in the mapping's `issues`.
+- **`--dry-run`** prints the section chunks, prompt sizes and token estimates without any API call.
+- **Isolation.** `formpilot.fill` never imports `formpilot.compile` (guarded by `tests/test_runtime_guard.py`).
 
 ## Filling a form
 
