@@ -35,3 +35,6 @@ select = ["E", "F", "I", "B", "UP"]
 # The formatter keeps code within line-length; long string literals
 # (descriptions, examples) are left whole rather than split.
 ignore = ["E501"]
+
+[tool.setuptools.package-data]
+"formpilot.web" = ["static/*"]
