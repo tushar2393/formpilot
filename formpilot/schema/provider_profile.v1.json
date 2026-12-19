@@ -1,0 +1,799 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://formpilot.example/schemas/provider-profile.v1.json",
+  "title": "FormPilot provider profile (v1)",
+  "description": "Canonical, form-independent profile of a physician or non-physician practitioner. Covers what CMS-855I needs. All instances in this repository are synthetic.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "synthetic": {
+      "const": true,
+      "description": "Always true. Profiles in this project are synthetic test data."
+    },
+    "profile_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "description": {
+      "type": "string"
+    },
+    "application": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": [
+            "new_enrollee",
+            "order_certify_to_individual",
+            "another_mac",
+            "revalidation",
+            "reactivation",
+            "change",
+            "voluntary_termination"
+          ],
+          "description": "Section 1A reason for submitting"
+        },
+        "termination_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "reason"
+      ]
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/person_name"
+        },
+        "other_names": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/person_name"
+              },
+              "type": {
+                "enum": [
+                  "former",
+                  "professional",
+                  "other"
+                ]
+              },
+              "other_description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "type"
+            ]
+          }
+        },
+        "ssn": {
+          "type": "string",
+          "pattern": "^\\d{3}-\\d{2}-\\d{4}$",
+          "description": "Synthetic SSNs start with 9, which SSA never issues"
+        },
+        "date_of_birth": {
+          "$ref": "#/$defs/date"
+        },
+        "medicare_ptan": {
+          "type": "string"
+        },
+        "npi": {
+          "type": "string",
+          "pattern": "^\\d{10}$",
+          "description": "Type 1 (individual) NPI. Synthetic NPIs start with 99."
+        },
+        "professional_school": {
+          "type": "string"
+        },
+        "graduation_year": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "ssn",
+        "date_of_birth",
+        "npi"
+      ]
+    },
+    "practitioner_type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "physician",
+            "non_physician"
+          ]
+        },
+        "physician_specialties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "primary": {
+              "type": "string",
+              "description": "Specialty name as listed on CMS-855I section 2G"
+            },
+            "secondary": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "primary",
+            "secondary"
+          ]
+        },
+        "non_physician_type": {
+          "type": "string",
+          "description": "Section 2H type, e.g. Nurse Practitioner"
+        },
+        "provides_acupuncture": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind"
+      ]
+    },
+    "licenses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/$defs/state"
+          },
+          "effective_date": {
+            "$ref": "#/$defs/date"
+          },
+          "compact": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "number",
+          "state",
+          "effective_date"
+        ]
+      },
+      "description": "Active state licenses; first is the primary"
+    },
+    "certifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "certifying_entity": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/$defs/state"
+          },
+          "effective_date": {
+            "$ref": "#/$defs/date"
+          }
+        },
+        "required": [
+          "number",
+          "certifying_entity",
+          "effective_date"
+        ]
+      }
+    },
+    "dea_registrations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/$defs/state"
+          },
+          "effective_date": {
+            "$ref": "#/$defs/date"
+          }
+        },
+        "required": [
+          "number",
+          "state",
+          "effective_date"
+        ]
+      }
+    },
+    "accepting_new_patients": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "correspondence_address": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "attention": {
+          "type": "string"
+        },
+        "address": {
+          "$ref": "#/$defs/address"
+        },
+        "contact": {
+          "$ref": "#/$defs/contact"
+        }
+      },
+      "required": [
+        "address"
+      ]
+    },
+    "medical_record_address": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "attention": {
+              "type": "string"
+            },
+            "address": {
+              "$ref": "#/$defs/address"
+            },
+            "contact": {
+              "$ref": "#/$defs/contact"
+            }
+          },
+          "required": [
+            "address"
+          ],
+          "description": "Null means: same as the correspondence address"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "practice": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "arrangement": {
+          "enum": [
+            "reassign_all",
+            "private_and_reassign",
+            "private_only"
+          ],
+          "description": "Section 4 opening question: no private practice and reassigns all benefits; private practice and also reassigns; private practice only"
+        },
+        "business_structure": {
+          "enum": [
+            "sole_proprietor_ssn",
+            "sole_proprietor_ein",
+            "proprietary",
+            "non_profit",
+            "disregarded_entity"
+          ]
+        },
+        "legal_business_name": {
+          "type": "string"
+        },
+        "tin": {
+          "type": "string",
+          "pattern": "^\\d{2}-\\d{7}$",
+          "description": "EIN/TIN. Synthetic TINs start with 99."
+        },
+        "medicare_ptan": {
+          "type": "string"
+        },
+        "npi_type2": {
+          "type": "string",
+          "pattern": "^\\d{10}$"
+        },
+        "adverse_history": {
+          "$ref": "#/$defs/adverse_history"
+        }
+      },
+      "required": [
+        "arrangement"
+      ]
+    },
+    "practice_locations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Doing-business-as name"
+          },
+          "address": {
+            "$ref": "#/$defs/address"
+          },
+          "contact": {
+            "$ref": "#/$defs/contact"
+          },
+          "medicare_ptan": {
+            "type": "string"
+          },
+          "npi": {
+            "type": "string"
+          },
+          "first_medicare_patient_date": {
+            "$ref": "#/$defs/date"
+          },
+          "is_primary": {
+            "type": "boolean"
+          },
+          "facility_type": {
+            "enum": [
+              "ambulatory_surgical_center",
+              "hospital",
+              "skilled_nursing_facility",
+              "telehealth_business_office",
+              "telehealth_home_office",
+              "indian_health_service",
+              "private_office",
+              "retirement_community",
+              "other"
+            ]
+          },
+          "facility_type_other": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "address",
+          "facility_type"
+        ]
+      },
+      "description": "In order; the primary location first"
+    },
+    "special_payments_address": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "same_as": {
+              "enum": [
+                "correspondence",
+                "practice_location"
+              ]
+            },
+            "address": {
+              "$ref": "#/$defs/address"
+            }
+          },
+          "required": [],
+          "description": "Remittance notices / special payments. Either same_as or an address."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "medical_records_storage": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "at_practice_location": {
+              "type": "boolean"
+            },
+            "physical": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "facility_name": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "$ref": "#/$defs/address"
+                    }
+                  },
+                  "required": [
+                    "facility_name",
+                    "address"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "electronic_site": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "at_practice_location"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "home_service_areas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "county": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/$defs/state"
+          },
+          "zip": {
+            "$ref": "#/$defs/zip"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "description": "Places where services are rendered in patients' homes"
+    },
+    "reassignments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "legal_business_name": {
+            "type": "string"
+          },
+          "tin": {
+            "type": "string"
+          },
+          "medicare_ptan": {
+            "type": "string"
+          },
+          "npi": {
+            "type": "string"
+          },
+          "effective_date": {
+            "$ref": "#/$defs/date"
+          },
+          "practice_locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "address": {
+                  "$ref": "#/$defs/address"
+                },
+                "medicare_ptan": {
+                  "type": "string"
+                },
+                "npi": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "address"
+              ]
+            }
+          }
+        },
+        "required": [
+          "legal_business_name",
+          "tin",
+          "effective_date"
+        ]
+      },
+      "description": "Organizations/groups receiving reassigned benefits"
+    },
+    "adverse_history": {
+      "$ref": "#/$defs/adverse_history"
+    },
+    "managing_employees": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "$ref": "#/$defs/person_name"
+          },
+          "ssn": {
+            "type": "string"
+          },
+          "date_of_birth": {
+            "$ref": "#/$defs/date"
+          },
+          "medicare_id": {
+            "type": "string"
+          },
+          "npi": {
+            "type": "string"
+          },
+          "contact": {
+            "$ref": "#/$defs/contact"
+          },
+          "relationship": {
+            "enum": [
+              "w2",
+              "contracted"
+            ]
+          },
+          "adverse_history": {
+            "$ref": "#/$defs/adverse_history"
+          }
+        },
+        "required": [
+          "name",
+          "relationship",
+          "adverse_history"
+        ]
+      },
+      "description": "Empty when the practitioner manages their own practice"
+    },
+    "self_managed": {
+      "type": "boolean",
+      "description": "True when the practitioner is their own managing employee (section 6 check box)"
+    },
+    "billing_agency": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "legal_name": {
+              "type": "string"
+            },
+            "tin": {
+              "type": "string"
+            },
+            "dba_name": {
+              "type": "string"
+            },
+            "address": {
+              "$ref": "#/$defs/address"
+            },
+            "contact": {
+              "$ref": "#/$defs/contact"
+            }
+          },
+          "required": [
+            "legal_name",
+            "address"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "contact_person": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "use_practitioner": {
+              "type": "boolean",
+              "description": "Contact the practitioner in section 2A"
+            },
+            "name": {
+              "$ref": "#/$defs/person_name"
+            },
+            "address": {
+              "$ref": "#/$defs/address"
+            },
+            "contact": {
+              "$ref": "#/$defs/contact"
+            },
+            "relationship": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "use_practitioner"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "synthetic",
+    "profile_id",
+    "application",
+    "identity",
+    "practitioner_type",
+    "licenses",
+    "correspondence_address",
+    "practice",
+    "practice_locations",
+    "adverse_history",
+    "managing_employees"
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "ISO date, YYYY-MM-DD"
+    },
+    "state": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "Two-letter US state or territory code"
+    },
+    "phone": {
+      "type": "string",
+      "pattern": "^\\d{3}-\\d{3}-\\d{4}$",
+      "description": "US phone, ###-###-####. Synthetic data uses 555-01## numbers."
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "description": "Synthetic data uses example.com / example.org."
+    },
+    "zip": {
+      "type": "string",
+      "pattern": "^\\d{5}(-\\d{4})?$",
+      "description": "ZIP or ZIP+4"
+    },
+    "address": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "line1": {
+          "type": "string"
+        },
+        "line2": {
+          "type": "string"
+        },
+        "city": {
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/state"
+        },
+        "zip": {
+          "$ref": "#/$defs/zip"
+        }
+      },
+      "required": [
+        "line1",
+        "city",
+        "state",
+        "zip"
+      ],
+      "description": "Postal address"
+    },
+    "contact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "phone": {
+          "$ref": "#/$defs/phone"
+        },
+        "fax": {
+          "$ref": "#/$defs/phone"
+        },
+        "email": {
+          "$ref": "#/$defs/email"
+        }
+      },
+      "required": [],
+      "description": "Phone, fax and e-mail; all optional"
+    },
+    "person_name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "first": {
+          "type": "string"
+        },
+        "middle": {
+          "type": "string",
+          "description": "Full middle name; forms usually take the initial"
+        },
+        "last": {
+          "type": "string"
+        },
+        "suffix": {
+          "type": "string",
+          "description": "Jr., Sr., M.D., etc."
+        }
+      },
+      "required": [
+        "first",
+        "last"
+      ]
+    },
+    "adverse_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "What the final adverse legal action was"
+        },
+        "date": {
+          "$ref": "#/$defs/date"
+        },
+        "taken_by": {
+          "type": "string",
+          "description": "Federal, state, or local court or administrative body that imposed it"
+        }
+      },
+      "required": [
+        "action",
+        "date",
+        "taken_by"
+      ]
+    },
+    "adverse_history": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "has_any": {
+          "type": "boolean",
+          "description": "Has any final adverse legal action ever been imposed?"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/adverse_action"
+          }
+        }
+      },
+      "required": [
+        "has_any",
+        "items"
+      ],
+      "description": "Final adverse legal action history: yes/no plus details. items must be empty when has_any is false."
+    }
+  }
+}

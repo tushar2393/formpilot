@@ -1,0 +1,231 @@
+{
+  "synthetic": true,
+  "profile_id": "many-locations",
+  "description": "Five practice locations. CMS-855I has one 4B slot, so four go on copies of section 4B.",
+  "application": {
+    "reason": "new_enrollee"
+  },
+  "identity": {
+    "name": {
+      "first": "Morgan",
+      "middle": "Rae",
+      "last": "Testcase",
+      "suffix": "D.O."
+    },
+    "other_names": [
+      {
+        "name": {
+          "first": "Morgan",
+          "last": "Exampleton"
+        },
+        "type": "former"
+      }
+    ],
+    "ssn": "900-22-0002",
+    "date_of_birth": "1975-11-30",
+    "medicare_ptan": "SYN220002",
+    "npi": "9900000022",
+    "professional_school": "Sample College of Osteopathic Medicine",
+    "graduation_year": 2001
+  },
+  "practitioner_type": {
+    "kind": "physician",
+    "physician_specialties": {
+      "primary": "Internal Medicine",
+      "secondary": [
+        "Geriatric Medicine",
+        "Hospitalist"
+      ]
+    },
+    "provides_acupuncture": false
+  },
+  "licenses": [
+    {
+      "number": "SYN-DO-20002",
+      "state": "WA",
+      "effective_date": "2002-09-01",
+      "compact": true
+    }
+  ],
+  "certifications": [],
+  "dea_registrations": [],
+  "accepting_new_patients": true,
+  "correspondence_address": {
+    "attention": "Credentialing Desk",
+    "address": {
+      "line1": "200 Mock Street",
+      "city": "Testburg",
+      "state": "WA",
+      "zip": "98000-0002"
+    },
+    "contact": {
+      "phone": "555-010-0002",
+      "fax": "555-011-0002",
+      "email": "credentialing@testcase-health.example.org"
+    }
+  },
+  "medical_record_address": null,
+  "practice": {
+    "arrangement": "private_only",
+    "business_structure": "proprietary",
+    "legal_business_name": "Testcase Health Partners LLC",
+    "tin": "99-0000222",
+    "medicare_ptan": "SYN22G001",
+    "npi_type2": "9900000220",
+    "adverse_history": {
+      "has_any": false,
+      "items": []
+    }
+  },
+  "practice_locations": [
+    {
+      "name": "Testcase Health Testburg",
+      "address": {
+        "line1": "200 Mock Street",
+        "city": "Testburg",
+        "state": "WA",
+        "zip": "98000-0200"
+      },
+      "contact": {
+        "phone": "555-010-0020",
+        "fax": "555-011-0020"
+      },
+      "medicare_ptan": "SYN22L001",
+      "first_medicare_patient_date": "2027-01-15",
+      "is_primary": true,
+      "facility_type": "private_office"
+    },
+    {
+      "name": "Testcase Health Mockton",
+      "address": {
+        "line1": "201 Mock Street",
+        "city": "Mockton",
+        "state": "WA",
+        "zip": "98001-0201"
+      },
+      "contact": {
+        "phone": "555-010-0021",
+        "fax": "555-011-0021"
+      },
+      "medicare_ptan": "SYN22L002",
+      "first_medicare_patient_date": "2027-02-15",
+      "is_primary": false,
+      "facility_type": "hospital"
+    },
+    {
+      "name": "Testcase Health Fakeport",
+      "address": {
+        "line1": "202 Mock Street",
+        "city": "Fakeport",
+        "state": "WA",
+        "zip": "98002-0202"
+      },
+      "contact": {
+        "phone": "555-010-0022",
+        "fax": "555-011-0022"
+      },
+      "medicare_ptan": "SYN22L003",
+      "first_medicare_patient_date": "2027-03-15",
+      "is_primary": false,
+      "facility_type": "skilled_nursing_facility"
+    },
+    {
+      "name": "Testcase Health Demoville",
+      "address": {
+        "line1": "203 Mock Street",
+        "city": "Demoville",
+        "state": "WA",
+        "zip": "98003-0203"
+      },
+      "contact": {
+        "phone": "555-010-0023",
+        "fax": "555-011-0023"
+      },
+      "medicare_ptan": "SYN22L004",
+      "first_medicare_patient_date": "2027-04-15",
+      "is_primary": false,
+      "facility_type": "private_office"
+    },
+    {
+      "name": "Testcase Health Stubford",
+      "address": {
+        "line1": "204 Mock Street",
+        "city": "Stubford",
+        "state": "WA",
+        "zip": "98004-0204"
+      },
+      "contact": {
+        "phone": "555-010-0024",
+        "fax": "555-011-0024"
+      },
+      "medicare_ptan": "SYN22L005",
+      "first_medicare_patient_date": "2027-05-15",
+      "is_primary": false,
+      "facility_type": "other",
+      "facility_type_other": "Mobile clinic van"
+    }
+  ],
+  "special_payments_address": {
+    "same_as": "practice_location"
+  },
+  "medical_records_storage": {
+    "at_practice_location": false,
+    "physical": {
+      "facility_name": "Sample Records Vault",
+      "address": {
+        "line1": "9 Archive Lane",
+        "city": "Mockton",
+        "state": "WA",
+        "zip": "98001-0909"
+      }
+    },
+    "electronic_site": "records.testcase-health.example.org"
+  },
+  "home_service_areas": [],
+  "reassignments": [],
+  "adverse_history": {
+    "has_any": false,
+    "items": []
+  },
+  "managing_employees": [
+    {
+      "name": {
+        "first": "Riley",
+        "middle": "J",
+        "last": "Managerton"
+      },
+      "ssn": "900-22-1002",
+      "date_of_birth": "1970-02-02",
+      "contact": {
+        "phone": "555-010-0029",
+        "email": "riley.managerton@example.org"
+      },
+      "relationship": "w2",
+      "adverse_history": {
+        "has_any": false,
+        "items": []
+      }
+    }
+  ],
+  "self_managed": false,
+  "billing_agency": null,
+  "contact_person": {
+    "use_practitioner": false,
+    "name": {
+      "first": "Casey",
+      "last": "Contactly"
+    },
+    "address": {
+      "line1": "200 Mock Street",
+      "city": "Testburg",
+      "state": "WA",
+      "zip": "98000-0002"
+    },
+    "contact": {
+      "phone": "555-010-0028",
+      "fax": "555-011-0028",
+      "email": "casey.contactly@example.org"
+    },
+    "relationship": "Office manager"
+  }
+}

@@ -1,0 +1,221 @@
+{
+  "synthetic": true,
+  "profile_id": "adverse-action",
+  "description": "Answers yes to final adverse actions with four items (three table rows, one overflow). Private practice that also reassigns benefits. Managing employee with an adverse action.",
+  "application": {
+    "reason": "new_enrollee"
+  },
+  "identity": {
+    "name": {
+      "first": "Taylor",
+      "middle": "Blake",
+      "last": "Fictional",
+      "suffix": "M.D."
+    },
+    "other_names": [
+      {
+        "name": {
+          "first": "Taylor",
+          "last": "Notreal"
+        },
+        "type": "other",
+        "other_description": "Name on early license"
+      }
+    ],
+    "ssn": "900-44-0004",
+    "date_of_birth": "1968-09-09",
+    "medicare_ptan": "SYN440004",
+    "npi": "9900000044",
+    "professional_school": "Example Institute of Medicine",
+    "graduation_year": 1994
+  },
+  "practitioner_type": {
+    "kind": "physician",
+    "physician_specialties": {
+      "primary": "Cardiovascular Disease (Cardiology)",
+      "secondary": [
+        "Internal Medicine",
+        "Sleep Medicine"
+      ]
+    },
+    "provides_acupuncture": false
+  },
+  "licenses": [
+    {
+      "number": "SYN-MD-40004",
+      "state": "TX",
+      "effective_date": "1996-08-01",
+      "compact": false
+    }
+  ],
+  "certifications": [],
+  "dea_registrations": [
+    {
+      "number": "SY4000004",
+      "state": "TX",
+      "effective_date": "1997-01-01"
+    }
+  ],
+  "accepting_new_patients": false,
+  "correspondence_address": {
+    "address": {
+      "line1": "400 Imaginary Blvd",
+      "city": "Mocksburg",
+      "state": "TX",
+      "zip": "75000-0004"
+    },
+    "contact": {
+      "phone": "555-010-0004",
+      "fax": "555-011-0004",
+      "email": "t.fictional@example.com"
+    }
+  },
+  "medical_record_address": {
+    "attention": "Records Custodian",
+    "address": {
+      "line1": "401 Imaginary Blvd",
+      "city": "Mocksburg",
+      "state": "TX",
+      "zip": "75000-0401"
+    },
+    "contact": {
+      "phone": "555-010-0041",
+      "fax": "555-011-0041"
+    }
+  },
+  "practice": {
+    "arrangement": "private_and_reassign",
+    "business_structure": "sole_proprietor_ein",
+    "tin": "99-0000444",
+    "adverse_history": {
+      "has_any": true,
+      "items": [
+        {
+          "action": "Synthetic example: civil monetary penalty (business)",
+          "date": "2019-05-05",
+          "taken_by": "Example State Medical Board"
+        }
+      ]
+    }
+  },
+  "practice_locations": [
+    {
+      "name": "Fictional Heart Clinic",
+      "address": {
+        "line1": "400 Imaginary Blvd",
+        "city": "Mocksburg",
+        "state": "TX",
+        "zip": "75000-0004",
+        "line2": "Floor 2"
+      },
+      "contact": {
+        "phone": "555-010-0004",
+        "fax": "555-011-0004"
+      },
+      "medicare_ptan": "SYN44L001",
+      "first_medicare_patient_date": "2027-03-01",
+      "is_primary": true,
+      "facility_type": "private_office"
+    }
+  ],
+  "special_payments_address": {
+    "same_as": "correspondence"
+  },
+  "medical_records_storage": {
+    "at_practice_location": true
+  },
+  "home_service_areas": [
+    {
+      "city": "Mocksburg",
+      "county": "Example County",
+      "state": "TX",
+      "zip": "75000"
+    },
+    {
+      "city": "Fakeville",
+      "county": "Example County",
+      "state": "TX",
+      "zip": "75001"
+    }
+  ],
+  "reassignments": [
+    {
+      "legal_business_name": "Mocksburg Cardiology Associates PA",
+      "tin": "99-0000445",
+      "npi": "9900000445",
+      "effective_date": "2027-03-01",
+      "practice_locations": []
+    }
+  ],
+  "adverse_history": {
+    "has_any": true,
+    "items": [
+      {
+        "action": "Synthetic example: license probation",
+        "date": "2012-01-10",
+        "taken_by": "Example State Medical Board"
+      },
+      {
+        "action": "Synthetic example: probation lifted",
+        "date": "2014-01-10",
+        "taken_by": "Example State Medical Board"
+      },
+      {
+        "action": "Synthetic example: payer exclusion",
+        "date": "2016-07-04",
+        "taken_by": "Example Federal Agency"
+      },
+      {
+        "action": "Synthetic example: reinstatement",
+        "date": "2018-07-04",
+        "taken_by": "Example Federal Agency"
+      }
+    ]
+  },
+  "managing_employees": [
+    {
+      "name": {
+        "first": "Drew",
+        "middle": "K",
+        "last": "Supervisorly"
+      },
+      "ssn": "900-44-1004",
+      "date_of_birth": "1972-12-12",
+      "contact": {
+        "phone": "555-010-0049",
+        "fax": "555-011-0049"
+      },
+      "relationship": "contracted",
+      "adverse_history": {
+        "has_any": true,
+        "items": [
+          {
+            "action": "Synthetic example: billing suspension",
+            "date": "2015-03-03",
+            "taken_by": "Example Medicare Contractor"
+          }
+        ]
+      }
+    }
+  ],
+  "self_managed": false,
+  "billing_agency": {
+    "legal_name": "Sample Billing Services Inc",
+    "tin": "99-0000446",
+    "dba_name": "SampleBill",
+    "address": {
+      "line1": "12 Invoice Court",
+      "city": "Mocksburg",
+      "state": "TX",
+      "zip": "75002-0012"
+    },
+    "contact": {
+      "phone": "555-010-0046",
+      "fax": "555-011-0046",
+      "email": "support@samplebill.example.com"
+    }
+  },
+  "contact_person": {
+    "use_practitioner": true
+  }
+}

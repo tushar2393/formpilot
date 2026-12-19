@@ -1,0 +1,49 @@
+{
+  "form": "edge-case",
+  "profile_id": "multi-state",
+  "form_fingerprint": "v1:89b93a63e7ef409e218f979b76d3550dafba660d90d78462b1b38c5af0b0f68f",
+  "key_version": "edge-case-key v1",
+  "spot_checked": true,
+  "review_note": "Accepted by TK on 2026-12-18 as provisionally reviewed; re-review against the first real fill (milestone 5).",
+  "notes": [],
+  "corrections": {},
+  "fields": {
+    "id_first": "Jordan",
+    "id_last": "Samplesmith",
+    "dob_mm": "06",
+    "dob_dd": "21",
+    "dob_yyyy": "1985",
+    "ssn": "900330003",
+    "phone_area": "555",
+    "phone_prefix": "010",
+    "phone_line": "0003",
+    "practice_state": "",
+    "practice_name": "Example Imaging Grou",
+    "enrollment_type": "Individual",
+    "billing_same": false,
+    "lic_number_1": "SYN-NV-30001",
+    "lic_state_1": "NV",
+    "lic_exp_1": "",
+    "lic_number_2": "SYN-AZ-30002",
+    "lic_state_2": "AZ",
+    "lic_exp_2": "",
+    "lic_number_3": "SYN-UT-30003",
+    "lic_state_3": "UT",
+    "lic_exp_3": "",
+    "adverse_yes": false,
+    "adverse_no": true,
+    "adv_action_1": "",
+    "adv_date_1": "",
+    "adv_action_2": "",
+    "adv_date_2": ""
+  },
+  "copies": {
+    "2": [
+      {
+        "lic_number_1": "SYN-CO-30004",
+        "lic_state_1": "CO"
+      }
+    ]
+  },
+  "continuation": {}
+}

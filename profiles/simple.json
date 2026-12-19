@@ -1,0 +1,108 @@
+{
+  "synthetic": true,
+  "profile_id": "simple",
+  "description": "One license, one practice location, no adverse actions. Sole proprietor paid under SSN.",
+  "application": {
+    "reason": "new_enrollee"
+  },
+  "identity": {
+    "name": {
+      "first": "Avery",
+      "middle": "Quinn",
+      "last": "Placeholder",
+      "suffix": "M.D."
+    },
+    "other_names": [],
+    "ssn": "900-11-0001",
+    "date_of_birth": "1980-04-12",
+    "npi": "9900000011",
+    "professional_school": "Example State University School of Medicine",
+    "graduation_year": 2006
+  },
+  "practitioner_type": {
+    "kind": "physician",
+    "physician_specialties": {
+      "primary": "Family Medicine",
+      "secondary": []
+    },
+    "provides_acupuncture": false
+  },
+  "licenses": [
+    {
+      "number": "SYN-MD-10001",
+      "state": "OR",
+      "effective_date": "2010-07-01",
+      "compact": false
+    }
+  ],
+  "certifications": [],
+  "dea_registrations": [
+    {
+      "number": "SY1000001",
+      "state": "OR",
+      "effective_date": "2011-01-15"
+    }
+  ],
+  "accepting_new_patients": true,
+  "correspondence_address": {
+    "address": {
+      "line1": "100 Example Way",
+      "city": "Sampleville",
+      "state": "OR",
+      "zip": "97000-0001",
+      "line2": "Suite 1"
+    },
+    "contact": {
+      "phone": "555-010-0001",
+      "fax": "555-011-0001",
+      "email": "avery.placeholder@example.com"
+    }
+  },
+  "medical_record_address": null,
+  "practice": {
+    "arrangement": "private_only",
+    "business_structure": "sole_proprietor_ssn",
+    "adverse_history": {
+      "has_any": false,
+      "items": []
+    }
+  },
+  "practice_locations": [
+    {
+      "name": "Placeholder Family Practice",
+      "address": {
+        "line1": "100 Example Way",
+        "city": "Sampleville",
+        "state": "OR",
+        "zip": "97000-0001",
+        "line2": "Suite 1"
+      },
+      "contact": {
+        "phone": "555-010-0001",
+        "fax": "555-011-0001",
+        "email": "office@placeholder-family.example.com"
+      },
+      "first_medicare_patient_date": "2027-02-01",
+      "is_primary": true,
+      "facility_type": "private_office"
+    }
+  ],
+  "special_payments_address": {
+    "same_as": "correspondence"
+  },
+  "medical_records_storage": {
+    "at_practice_location": true
+  },
+  "home_service_areas": [],
+  "reassignments": [],
+  "adverse_history": {
+    "has_any": false,
+    "items": []
+  },
+  "managing_employees": [],
+  "self_managed": true,
+  "billing_agency": null,
+  "contact_person": {
+    "use_practitioner": true
+  }
+}

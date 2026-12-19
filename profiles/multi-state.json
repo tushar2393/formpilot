@@ -1,0 +1,166 @@
+{
+  "synthetic": true,
+  "profile_id": "multi-state",
+  "description": "Four licenses in four states (one 2B slot) and reassigns all benefits to a group, with two practice locations in 4F.",
+  "application": {
+    "reason": "new_enrollee"
+  },
+  "identity": {
+    "name": {
+      "first": "Jordan",
+      "last": "Samplesmith",
+      "suffix": "M.D."
+    },
+    "other_names": [
+      {
+        "name": {
+          "first": "J.",
+          "last": "Samplesmith"
+        },
+        "type": "professional"
+      }
+    ],
+    "ssn": "900-33-0003",
+    "date_of_birth": "1985-06-21",
+    "npi": "9900000033",
+    "professional_school": "University of Example Medical School",
+    "graduation_year": 2011
+  },
+  "practitioner_type": {
+    "kind": "physician",
+    "physician_specialties": {
+      "primary": "Diagnostic Radiology",
+      "secondary": [
+        "Interventional Radiology"
+      ]
+    },
+    "provides_acupuncture": false
+  },
+  "licenses": [
+    {
+      "number": "SYN-NV-30001",
+      "state": "NV",
+      "effective_date": "2012-03-01",
+      "compact": false
+    },
+    {
+      "number": "SYN-AZ-30002",
+      "state": "AZ",
+      "effective_date": "2013-03-01",
+      "compact": true
+    },
+    {
+      "number": "SYN-UT-30003",
+      "state": "UT",
+      "effective_date": "2014-03-01",
+      "compact": true
+    },
+    {
+      "number": "SYN-CO-30004",
+      "state": "CO",
+      "effective_date": "2015-03-01",
+      "compact": true
+    }
+  ],
+  "certifications": [
+    {
+      "number": "SYN-ABR-3333",
+      "certifying_entity": "Example Board of Radiology",
+      "state": "NV",
+      "effective_date": "2016-06-30"
+    }
+  ],
+  "dea_registrations": [],
+  "accepting_new_patients": null,
+  "correspondence_address": {
+    "address": {
+      "line1": "300 Dummy Road",
+      "city": "Placeholder City",
+      "state": "NV",
+      "zip": "89000-0003"
+    },
+    "contact": {
+      "phone": "555-010-0003",
+      "fax": "555-011-0003",
+      "email": "jordan.samplesmith@example.com"
+    }
+  },
+  "medical_record_address": null,
+  "practice": {
+    "arrangement": "reassign_all",
+    "adverse_history": {
+      "has_any": false,
+      "items": []
+    }
+  },
+  "practice_locations": [
+    {
+      "name": "Example Imaging Group - Main",
+      "address": {
+        "line1": "1 Scan Plaza",
+        "city": "Placeholder City",
+        "state": "NV",
+        "zip": "89000-0301"
+      },
+      "is_primary": true,
+      "facility_type": "private_office"
+    },
+    {
+      "name": "Example Imaging Group - North",
+      "address": {
+        "line1": "77 Pixel Ave",
+        "city": "Sampletown",
+        "state": "NV",
+        "zip": "89001-0302"
+      },
+      "is_primary": false,
+      "facility_type": "private_office"
+    }
+  ],
+  "special_payments_address": null,
+  "medical_records_storage": null,
+  "home_service_areas": [],
+  "reassignments": [
+    {
+      "legal_business_name": "Example Imaging Group PC",
+      "tin": "99-0000333",
+      "medicare_ptan": "SYN33G000",
+      "npi": "9900000330",
+      "effective_date": "2027-01-01",
+      "practice_locations": [
+        {
+          "name": "Example Imaging Group - Main",
+          "address": {
+            "line1": "1 Scan Plaza",
+            "city": "Placeholder City",
+            "state": "NV",
+            "zip": "89000-0301"
+          },
+          "medicare_ptan": "SYN33G001",
+          "npi": "9900000331"
+        },
+        {
+          "name": "Example Imaging Group - North",
+          "address": {
+            "line1": "77 Pixel Ave",
+            "city": "Sampletown",
+            "state": "NV",
+            "zip": "89001-0302"
+          },
+          "medicare_ptan": "SYN33G002",
+          "npi": "9900000332"
+        }
+      ]
+    }
+  ],
+  "adverse_history": {
+    "has_any": false,
+    "items": []
+  },
+  "managing_employees": [],
+  "self_managed": false,
+  "billing_agency": null,
+  "contact_person": {
+    "use_practitioner": true
+  }
+}

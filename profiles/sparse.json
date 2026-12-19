@@ -1,0 +1,61 @@
+{
+  "synthetic": true,
+  "profile_id": "sparse",
+  "description": "Nurse practitioner revalidating. No middle name, suffix, fax, e-mail, DEA, certification, PTAN or contact person. Tests that missing optional data leaves fields blank.",
+  "application": {
+    "reason": "revalidation"
+  },
+  "identity": {
+    "name": {
+      "first": "Sam",
+      "last": "Sparsefield"
+    },
+    "other_names": [],
+    "ssn": "900-55-0005",
+    "date_of_birth": "1990-01-01",
+    "npi": "9900000055"
+  },
+  "practitioner_type": {
+    "kind": "non_physician",
+    "non_physician_type": "Nurse Practitioner"
+  },
+  "licenses": [
+    {
+      "number": "SYN-NP-50005",
+      "state": "VT",
+      "effective_date": "2018-05-05"
+    }
+  ],
+  "correspondence_address": {
+    "address": {
+      "line1": "5 Blank Lane",
+      "city": "Emptyville",
+      "state": "VT",
+      "zip": "05000"
+    }
+  },
+  "medical_record_address": null,
+  "practice": {
+    "arrangement": "private_only",
+    "business_structure": "sole_proprietor_ssn"
+  },
+  "practice_locations": [
+    {
+      "name": "Sparsefield NP Care",
+      "address": {
+        "line1": "5 Blank Lane",
+        "city": "Emptyville",
+        "state": "VT",
+        "zip": "05000"
+      },
+      "facility_type": "private_office",
+      "is_primary": true
+    }
+  ],
+  "adverse_history": {
+    "has_any": false,
+    "items": []
+  },
+  "managing_employees": [],
+  "self_managed": true
+}
