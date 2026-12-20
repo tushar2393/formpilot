@@ -35,9 +35,35 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--out", type=Path, required=True, help="where to write the filled PDF")
     f.add_argument("--form", help="field key to use (default: detected from the PDF)")
 
+    c = sub.add_parser(
+        "compile",
+        help="Ask a model to map a form's fields to profile data (once); writes a draft mapping.",
+    )
+    c.add_argument("pdf", type=Path)
+    c.add_argument(
+        "--out", type=Path, help="where to write the mapping JSON (not needed for --dry-run)"
+    )
+    c.add_argument(
+        "--provider",
+        default="auto",
+        choices=["auto", "anthropic", "openai", "xai", "openrouter", "custom"],
+        help="default: whichever of ANTHROPIC/OPENAI/XAI/OPENROUTER_API_KEY is set",
+    )
+    c.add_argument(
+        "--model", help="model name (default depends on the provider; or FORMPILOT_MODEL)"
+    )
+    c.add_argument("--base-url", help="API base URL for any OpenAI-compatible server")
+    c.add_argument(
+        "--dry-run", action="store_true", help="show the chunks and prompt sizes; no API call"
+    )
+    c.add_argument("--sections", help="comma-separated section paths to compile, e.g. 2,4/B")
+    c.add_argument("--max-fields", type=int, help="split sections larger than this (default 120)")
+
     args = parser.parse_args(argv)
     if args.command == "inspect":
         return _inspect(args)
+    if args.command == "compile":
+        return _compile(args)
     return _fill(args)
 
 
@@ -66,6 +92,89 @@ def _inspect(args) -> int:
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(json.dumps(form.to_dict(), indent=2, ensure_ascii=False))
         print(f"\nWrote {args.json}")
+    return 0
+
+
+def _compile(args) -> int:
+    # Imported here so that nothing else in FormPilot loads the compile package.
+    from formpilot.compile import (
+        ModelError,
+        compile_form,
+        dry_run,
+        make_client,
+        save_mapping,
+        validate_mapping,
+    )
+
+    form = _load_form(args.pdf)
+    if form is None:
+        return 2
+    sections = [s for s in (args.sections or "").split(",") if s.strip()] or None
+    try:
+        if args.dry_run:
+            report = dry_run(form, sections, args.max_fields)
+        else:
+            if not args.out:
+                print("error: --out is required unless --dry-run", file=sys.stderr)
+                return 2
+            client = make_client(args.provider, args.model, args.base_url)
+    except (ModelError, ValueError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+
+    if args.dry_run:
+        print(
+            f"{form.title}\n{len(form.fields)} fields -> {len(report.chunks)} chunks (dry run: no API call)\n"
+        )
+        print(
+            f"System prompt (same for every chunk): {report.system_chars:,} chars, ~{report.system_tokens:,} tokens"
+        )
+        print(
+            f"\n{'#':>2}  {'chunk':<26} {'fields':>6} {'groups':>6} {'chars':>7} {'~input tok':>10}"
+        )
+        for i, c in enumerate(report.chunks, start=1):
+            print(
+                f"{i:>2}  {c.chunk_id[:26]:<26} {c.fields:>6} {c.groups:>6} {c.prompt_chars:>7,} {c.est_input_tokens:>10,}"
+            )
+        print(
+            f"\nTotal: ~{report.total_input_tokens:,} input tokens, ~{report.est_output_tokens:,} output tokens "
+            f"over {len(report.chunks)} call(s). Estimates are chars/4."
+        )
+        return 0
+
+    print(f"Compiling with {client.provider}/{client.model} ...", file=sys.stderr)
+    try:
+        result = compile_form(
+            form,
+            client,
+            sections=sections,
+            max_fields=args.max_fields,
+            progress=lambda m: print(m, file=sys.stderr),
+        )
+    except ValueError as e:  # e.g. unknown --sections path
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    m = result.mapping
+    m.issues += [i for i in validate_mapping(m, form) if i.level == "error"]
+    save_mapping(m, args.out)
+    info = m.compiler
+    print(f"Form      {m.form_name}")
+    print(
+        f"Model     {info.provider}/{info.model}: {info.calls} call(s), {info.input_tokens:,} in / {info.output_tokens:,} out tokens, {info.latency_ms / 1000:.1f}s"
+    )
+    print(
+        f"Mapping   {len(m.field_bindings)} field bindings, {len(m.repeat_group_bindings)} repeat groups, {len(m.unmapped_fields)} unmapped"
+    )
+    print(f"Issues    {len(m.errors)} error(s), {len(m.warnings)} warning(s)  (status: {m.status})")
+    for i in m.errors[:10]:
+        print(f"  error {i.where}: {i.message}", file=sys.stderr)
+    print(f"Wrote {args.out}")
+    if result.failed_chunks:
+        print(
+            f"error: {len(result.failed_chunks)} chunk(s) failed: {', '.join(result.failed_chunks)}",
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 
