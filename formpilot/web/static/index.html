@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FormPilot</title>
+<style>
+  :root {
+    --paper: #f7f6f3; --ink: #0c0c0c; --mute: #6b6a66; --line: rgba(12,12,12,.16);
+    --line-soft: rgba(12,12,12,.08); --card: #fdfdfb; --ok: #1f6b3a; --bad: #9b2c1f;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: Inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.45 var(--sans); }
+  header { display: flex; align-items: center; gap: 32px; padding: 0 32px; height: 56px; border-bottom: 1px solid var(--line); }
+  .brand { font: 600 20px var(--serif); letter-spacing: -.01em; }
+  .brand i { font-style: normal; color: var(--mute); font-weight: 400; }
+  nav { display: flex; height: 100%; }
+  nav button { background: none; border: 0; padding: 0 18px; font: 500 13px var(--sans); color: var(--mute); cursor: pointer; border-bottom: 2px solid transparent; }
+  nav button.on { color: var(--ink); border-bottom-color: var(--ink); }
+  .tag { margin-left: auto; font: 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--mute); }
+  main { display: none; }
+  main.on { display: grid; }
+  #fill { grid-template-columns: 380px 1fr; min-height: calc(100vh - 57px); }
+  aside { border-right: 1px solid var(--line); padding: 22px 24px 28px; }
+  h3 { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--mute); margin: 22px 0 8px; }
+  h3:first-child { margin-top: 0; }
+  .seg { display: flex; border: 1px solid var(--ink); }
+  .seg label { flex: 1; text-align: center; padding: 7px 4px; font-size: 12.5px; cursor: pointer; border-right: 1px solid var(--ink); }
+  .seg label:last-child { border-right: 0; }
+  .seg input { display: none; }
+  .seg input:checked + span { background: var(--ink); color: var(--paper); }
+  .seg span { display: block; margin: -7px -4px; padding: 7px 4px; }
+  select, input[type=file], textarea { width: 100%; font: 13px var(--sans); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 0; padding: 7px 9px; }
+  input[type=file] { padding: 5px; font-size: 12px; }
+  select:focus, textarea:focus { outline: 1px solid var(--ink); }
+  textarea { font: 11.5px/1.5 var(--mono); height: 270px; resize: vertical; white-space: pre; tab-size: 2; }
+  .hint { color: var(--mute); font-size: 12px; margin: 5px 0 0; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .row > * { flex: 1; }
+  button.primary { width: 100%; margin-top: 22px; background: var(--ink); color: var(--paper); border: 1px solid var(--ink); padding: 11px 14px; font: 600 13px var(--sans); letter-spacing: .02em; cursor: pointer; }
+  button.primary:disabled { opacity: .45; cursor: progress; }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--ink); padding: 7px 14px; font: 600 12.5px var(--sans); cursor: pointer; text-decoration: none; display: inline-block; white-space: nowrap; }
+  .stage { padding: 22px 28px 40px; min-width: 0; }
+  .empty { border: 1px dashed var(--line); padding: 90px 20px; text-align: center; color: var(--mute); font: 16px var(--serif); }
+  .err { border: 1px solid var(--bad); color: var(--bad); padding: 10px 12px; margin-bottom: 14px; background: #fbf1ef; }
+  .metrics { display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--line); background: var(--card); }
+  .metric { padding: 12px 16px; border-right: 1px solid var(--line); }
+  .metric:last-child { border-right: 0; }
+  .metric b { display: block; font: 600 26px var(--serif); letter-spacing: -.02em; }
+  .metric small { font: 10.5px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--mute); }
+  .bar { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 10px; gap: 20px; }
+  .bar .note { color: var(--mute); font-size: 12.5px; }
+  .pick { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pick button { min-width: 30px; height: 26px; border: 1px solid var(--line); background: var(--card); font: 11.5px var(--mono); cursor: pointer; padding: 0 6px; }
+  .pick button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .pick button.add { border-style: dashed; border-color: var(--ink); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+  figure { margin: 0; border: 1px solid var(--line); background: var(--card); }
+  figcaption { padding: 8px 12px; border-bottom: 1px solid var(--line); font: 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; display: flex; justify-content: space-between; }
+  figure .img { background: #e9e8e4; padding: 10px; display: flex; justify-content: center; min-height: 200px; }
+  figure img { width: 100%; height: auto; display: block; box-shadow: 0 0 0 1px var(--line); background: #fff; }
+  .none { align-self: center; color: var(--mute); font: 15px var(--serif); padding: 60px 10px; text-align: center; }
+  #eval { padding: 28px 32px 48px; display: none; }
+  #eval.on { display: block; }
+  .head { display: flex; align-items: baseline; gap: 24px; margin-bottom: 18px; }
+  .head h1 { font: 600 28px var(--serif); margin: 0; letter-spacing: -.02em; }
+  .head p { margin: 0; color: var(--mute); max-width: 560px; }
+  .head button { margin-left: auto; width: auto; margin-top: 0; padding: 10px 22px; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); border: 1px solid var(--line); }
+  th, td { padding: 9px 14px; border-bottom: 1px solid var(--line-soft); text-align: right; font: 12.5px var(--mono); }
+  th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--mute); font-weight: 600; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; font-family: var(--sans); font-weight: 600; }
+  td.perfect { color: var(--ok); }
+  td.low { color: var(--bad); }
+  td small { display: block; color: var(--mute); font-size: 10.5px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-top: 26px; }
+  .big { font: 600 54px var(--serif); letter-spacing: -.03em; margin: 0 0 18px; }
+  .big small { font: 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); margin-left: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">FormPilot <i>/ compile once, fill forever</i></div>
+  <nav>
+    <button id="t-fill" class="on" onclick="tab('fill')">Fill PDF</button>
+    <button id="t-eval" onclick="tab('eval')">Eval harness</button>
+  </nav>
+  <div class="tag">Fills run with 0 model calls</div>
+</header>
+
+<main id="fill" class="on">
+  <aside>
+    <h3>1 &middot; Blank form</h3>
+    <div class="seg" id="formseg"></div>
+    <input type="file" id="formfile" accept="application/pdf,.pdf" style="display:none;margin-top:8px">
+
+    <h3>2 &middot; Provider profile</h3>
+    <select id="profsel"></select>
+    <div class="row"><input type="file" id="proffile" accept="application/json,.json"></div>
+    <textarea id="prof" spellcheck="false" style="margin-top:8px"></textarea>
+    <p class="hint">Editable. Change a name, add a location, then fill again.</p>
+
+    <h3>3 &middot; Approved mapping <span style="text-transform:none;letter-spacing:0">(optional)</span></h3>
+    <input type="file" id="mapfile" accept="application/json,.json">
+    <p class="hint">Leave empty to use the built-in deterministic key for the bundled forms.</p>
+
+    <button class="primary" id="go" onclick="fill()">Fill PDF</button>
+  </aside>
+  <div class="stage" id="stage"><div class="empty">Choose a form and a profile, then press Fill PDF.</div></div>
+</main>
+
+<section id="eval">
+  <div class="head">
+    <h1>Eval harness</h1>
+    <p>Every form &times; every sample profile is filled, saved, re-read from the PDF and scored field by field against the golden files.</p>
+    <button class="primary" id="evbtn" onclick="runEval()">Run evaluations</button>
+  </div>
+  <div id="evout"><div class="empty">Nothing run yet.</div></div>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let samples = null, session = null, page = 0;
+
+function tab(t) {
+  for (const k of ["fill", "eval"]) {
+    $(k).classList.toggle("on", k === t);
+    $("t-" + k).classList.toggle("on", k === t);
+  }
+}
+
+async function init() {
+  samples = await (await fetch("/api/samples")).json();
+  const seg = $("formseg");
+  const opts = [...samples.forms.map((f) => [f.id, f.label]), ["upload", "Upload PDF"]];
+  seg.innerHTML = opts.map(([v, l], i) =>
+    '<label><input type="radio" name="form" value="' + v + '"' + (i === 0 ? " checked" : "") + "><span>" + esc(l) + "</span></label>").join("");
+  seg.onchange = () => { $("formfile").style.display = formChoice() === "upload" ? "block" : "none"; };
+  $("profsel").innerHTML = samples.profiles.map((p) => '<option value="' + p.id + '">' + esc(p.id) + " &mdash; " + esc(p.description.slice(0, 60)) + "</option>").join("");
+  $("profsel").onchange = () => { $("prof").value = samples.profiles.find((p) => p.id === $("profsel").value).json; };
+  $("proffile").onchange = async (e) => { if (e.target.files[0]) $("prof").value = await e.target.files[0].text(); };
+  const q = new URLSearchParams(location.search);
+  if (q.get("profile")) $("profsel").value = q.get("profile");
+  $("profsel").onchange();
+  if (q.get("tab") === "eval") { tab("eval"); if (q.get("autorun")) runEval(); }
+  if (q.get("autofill")) fill();
+}
+const formChoice = () => document.querySelector("input[name=form]:checked").value;
+
+async function fill() {
+  const btn = $("go");
+  btn.disabled = true; btn.textContent = "Filling\u2026";
+  const fd = new FormData();
+  if (formChoice() === "upload") {
+    if (!$("formfile").files[0]) { show('<div class="err">Choose a PDF to upload.</div>'); return done(); }
+    fd.append("form_pdf", $("formfile").files[0]);
+  } else fd.append("form_id", formChoice());
+  fd.append("profile", $("prof").value);
+  if ($("mapfile").files[0]) fd.append("mapping", $("mapfile").files[0]);
+  try {
+    const res = await fetch("/api/fill", { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) { show('<div class="err">' + esc(data.error || res.statusText) + "</div>"); return done(); }
+    session = data; page = data.best_page; draw();
+  } catch (e) { show('<div class="err">' + esc(e) + "</div>"); }
+  done();
+}
+function done() { $("go").disabled = false; $("go").textContent = "Fill PDF"; }
+function show(h) { $("stage").innerHTML = h; }
+
+function draw() {
+  const s = session, a = s.accuracy;
+  const metrics = [
+    [s.fields_filled, "fields filled"],
+    [a ? a.pct + "%" : "n/a", a ? a.correct + "/" + a.scored + " read back" : "no key to score"],
+    ["+" + s.pages_added, s.pages_added ? "overflow pages" : "overflow pages"],
+    [s.runtime_ms + " ms", "fill runtime"],
+    [s.model_calls, "model calls"],
+  ];
+  const picks = s.pages.map((p) => '<button class="' + (p.index === page ? "on " : "") + (p.added ? "add" : "") + '" title="' + esc(p.added ? p.label : "page " + (p.index + 1)) + '" onclick="go(' + p.index + ')">' + (p.index + 1) + (p.added ? "+" : "") + "</button>").join("");
+  show(
+    '<div class="metrics">' + metrics.map(([v, l]) => '<div class="metric"><b>' + esc(v) + "</b><small>" + esc(l) + "</small></div>").join("") + "</div>" +
+    '<div class="bar"><div class="note">' + esc(s.form) + " &middot; " + esc(s.source) + (s.overflow.length ? " &middot; " + esc(s.overflow.join("; ")) : "") +
+    '</div><a class="ghost" href="/api/download/' + s.id + '.pdf">Download filled PDF</a></div>' +
+    (s.warnings.length ? '<div class="hint" style="margin-bottom:8px">' + s.warnings.map(esc).join("<br>") + "</div>" : "") +
+    '<div class="pick" id="pick">' + picks + "</div>" +
+    '<div class="pair" id="pair"></div>');
+  pair();
+}
+function go(i) { page = i; for (const b of $("pick").children) b.classList.toggle("on", +b.textContent.replace("+", "") - 1 === i); pair(); }
+function pair() {
+  const s = session, added = page >= s.pages_blank;
+  const blank = added
+    ? '<div class="none">Page added by overflow.<br>The blank form has no page ' + (page + 1) + ".</div>"
+    : '<img alt="blank page" src="/api/render/' + s.id + "/blank/" + page + '.png">';
+  $("pair").innerHTML =
+    "<figure><figcaption><span>Blank</span><span>page " + (page + 1) + "</span></figcaption><div class='img'>" + blank + "</div></figure>" +
+    "<figure><figcaption><span>Filled</span><span>page " + (page + 1) + " of " + s.pages_filled + "</span></figcaption><div class='img'><img alt='filled page' src='/api/render/" + s.id + "/filled/" + page + ".png'></div></figure>";
+}
+
+const pc = (a) => (a * 100).toFixed(1) + "%";
+const cls = (a) => (a === 1 ? "perfect" : a < 0.9 ? "low" : "");
+function table(title, rows, head) {
+  return "<div><h3>" + esc(title) + "</h3><table><tr>" + head.map((h) => "<th>" + h + "</th>").join("") + "</tr>" +
+    rows.map((r) => "<tr>" + r.map((c, i) => (i && c && c.cls ? '<td class="' + c.cls + '">' + c.t + "</td>" : "<td>" + (c && c.t !== undefined ? c.t : c) + "</td>")).join("") + "</tr>").join("") + "</table></div>";
+}
+async function runEval() {
+  const b = $("evbtn"); b.disabled = true; b.textContent = "Running\u2026";
+  try {
+    const res = await fetch("/api/eval", { method: "POST" });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error);
+    const profiles = [...new Set(d.runs.map((r) => r.profile))], forms = [...new Set(d.runs.map((r) => r.form))];
+    const cell = (f, p) => { const r = d.runs.find((x) => x.form === f && x.profile === p); return { t: pc(r.accuracy) + "<small>" + r.correct + "/" + r.scored + (r.pages_added ? " &middot; +" + r.pages_added + " pp" : "") + "</small>", cls: cls(r.accuracy) }; };
+    const matrix = table("Accuracy by form and profile", forms.map((f) => [f, ...profiles.map((p) => cell(f, p)), { t: pc(d.forms[f].accuracy) + "<small>" + d.forms[f].correct + "/" + d.forms[f].scored + "</small>", cls: cls(d.forms[f].accuracy) }]), ["form", ...profiles, "overall"]);
+    const bd = (o) => Object.entries(o).map(([k, v]) => [k, v.correct + "/" + v.scored, { t: pc(v.accuracy), cls: cls(v.accuracy) }]);
+    const ms = d.runs.map((r) => r.fill_ms).sort((x, y) => x - y);
+    $("evout").innerHTML =
+      '<p class="big">' + pc(d.accuracy) + "<small>" + d.correct + " of " + d.scored + " fields &middot; " + d.runs.length + " PDFs &middot; median fill " + ms[Math.floor(ms.length / 2)] + " ms &middot; 0 model calls</small></p>" +
+      matrix + '<div class="cols">' +
+      table("By field type", bd(d.by_type), ["type", "correct", "accuracy"]) +
+      table("By section", bd(d.by_section), ["section", "correct", "accuracy"]) +
+      table("Repeat groups and pages", [...bd(d.by_repeat), ...bd(d.by_cross_page)], ["slice", "correct", "accuracy"]) + "</div>";
+  } catch (e) { $("evout").innerHTML = '<div class="err">' + esc(e.message || e) + "</div>"; }
+  b.disabled = false; b.textContent = "Run evaluations";
+}
+init();
+</script>
+</body>
+</html>

@@ -20,7 +20,9 @@ cost results) arrives with milestone 9.
 | 3. Compile step (model maps a form once, provider-agnostic) | done: `formpilot compile` writes a validated draft mapping |
 | 4. Human review and approval of a mapping (`formpilot review`, `formpilot approve`) | done |
 | 5. Deterministic fill from approved mappings, with overflow pages (`formpilot fill --mapping`) | done; the hand-written field keys remain as the oracle for `--profile` |
-| 6 to 9 | planned (eval harness, upload-to-filled-PDF demo) |
+| 6 and 7. Eval harness (`formpilot eval`) | done: every form x profile filled, saved, re-read and scored; gate and reports |
+| 8. Upload-to-filled-PDF web demo (`formpilot serve`) | done: stdlib server, side-by-side page preview, eval tab |
+| 9 | planned |
 
 ## Quick start
 
@@ -84,6 +86,34 @@ formpilot fill forms/cms-855i.pdf --profile profiles/many-locations.json --mappi
   API key and is a stand-in until a model run is available. It only learns what the five sample profiles reveal:
   fields blank in every sample come out unmapped, and a binding several paths would satisfy is marked low
   confidence, so review it before approving.
+
+## Evals and the web demo (milestones 6 to 8)
+
+```bash
+formpilot eval                                   # key mode: both forms x all 5 profiles
+formpilot eval --form cms-855i --profile many-locations
+formpilot eval --from-keys                       # solve a mapping offline, then score that mapping
+formpilot eval --mapping out/cms.approved.json   # score a compiled mapping (draft or approved)
+formpilot eval --json out/eval.json --md out/eval.md --min-accuracy 0.95   # exit 1 below the gate
+formpilot serve --port 8765                      # http://127.0.0.1:8765
+```
+
+- **eval** fills each blank PDF into a temp folder, re-reads the saved file with PyMuPDF and scores it
+  against `evals/golden/` field by field, so the PDF round trip is what is measured. The report has
+  overall and per-profile accuracy; breakdowns by field type, section, repeat group and cross-page fields;
+  overflow pages added; fill time. With `--mapping` it also prints the compiler's provider, model, tokens,
+  latency and an estimated cost (pass `--price-in/--price-out` in USD per million tokens for an exact figure).
+  Continuation-sheet rows are text pages, so a row counts as read back when its text is on the appended pages.
+- **serve** is a single-page demo on the standard library plus PyMuPDF (no new dependencies): choose a bundled
+  form or upload a PDF, choose or edit a profile (or upload one), optionally upload an approved mapping, and press
+  Fill PDF. It shows fields filled, read-back accuracy, overflow pages, runtime and 0 model calls, a blank vs filled
+  page preview and a download button. The Eval tab runs `formpilot eval` and shows the accuracy matrix. API:
+  `POST /api/fill` (multipart or JSON), `GET /api/render/<id>/<blank|filled>/<n>.png`,
+  `GET /api/download/<id>.pdf`, `POST /api/eval`. It binds to localhost; uploads are kept in a temp folder for the last
+  40 fills.
+![Web demo](docs/web-demo.png)
+
+- `formpilot.web` and `formpilot.fill` never import `formpilot.compile` at runtime; only `--from-keys` loads the offline solver.
 
 ## Filling a form
 

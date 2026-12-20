@@ -85,7 +85,42 @@ def main(argv: list[str] | None = None) -> int:
         "--force", action="store_true", help="accept validation warnings (never errors)"
     )
 
+    ev = sub.add_parser(
+        "eval",
+        help="Fill every form x profile end to end, re-read the saved PDFs and score them.",
+    )
+    ev.add_argument(
+        "--form", action="append", help="limit to a form id (repeatable): cms-855i, edge-case"
+    )
+    ev.add_argument("--profile", action="append", help="limit to a sample profile id (repeatable)")
+    ev.add_argument(
+        "--mode", choices=["key", "mapping"], help="default: key, or mapping with --mapping"
+    )
+    ev.add_argument("--mapping", type=Path, help="score a compiled mapping (draft or approved)")
+    ev.add_argument(
+        "--from-keys",
+        action="store_true",
+        help="solve a mapping offline from the keys and score it (no model, no API key)",
+    )
+    ev.add_argument("--json", type=Path, dest="json_out", help="also write the report as JSON")
+    ev.add_argument("--md", type=Path, help="also write the report as Markdown")
+    ev.add_argument(
+        "--min-accuracy",
+        type=float,
+        help="gate: exit 1 if overall accuracy is below this (0-1, or a percentage like 95)",
+    )
+    ev.add_argument("--price-in", type=float, help="USD per million input tokens (cost estimate)")
+    ev.add_argument("--price-out", type=float, help="USD per million output tokens (cost estimate)")
+
+    sv = sub.add_parser("serve", help="Run the local upload-and-fill web demo.")
+    sv.add_argument("--host", default="127.0.0.1")
+    sv.add_argument("--port", type=int, default=8765)
+
     args = parser.parse_args(argv)
+    if args.command == "eval":
+        return _eval(args)
+    if args.command == "serve":
+        return _serve(args)
     if args.command == "review":
         return _review(args)
     if args.command == "approve":
@@ -334,6 +369,109 @@ def _fill(args) -> int:
     if report.unknown:
         print(f"warning: no such field on the form: {', '.join(report.unknown)}", file=sys.stderr)
     return 0 if ok and not report.unknown else 1
+
+
+def _eval(args) -> int:
+    from formpilot.evals import runner
+
+    forms = args.form or runner.form_ids()
+    profiles = args.profile or runner.profile_ids()
+    bad = [f for f in forms if f not in runner.form_ids()] + [
+        p for p in profiles if p not in runner.profile_ids()
+    ]
+    if bad:
+        print(
+            f"error: unknown form/profile {', '.join(bad)} "
+            f"(forms: {', '.join(runner.form_ids())}; profiles: {', '.join(runner.profile_ids())})",
+            file=sys.stderr,
+        )
+        return 2
+    gate = args.min_accuracy
+    if gate is not None and gate > 1:
+        gate /= 100
+    if args.mode == "mapping" and not (args.mapping or args.from_keys):
+        print("error: --mode mapping needs --mapping FILE or --from-keys", file=sys.stderr)
+        return 2
+    if args.mapping and args.from_keys:
+        print("error: use either --mapping or --from-keys, not both", file=sys.stderr)
+        return 2
+    if args.mode == "key" and (args.mapping or args.from_keys):
+        print("error: --mode key cannot be combined with --mapping/--from-keys", file=sys.stderr)
+        return 2
+
+    try:
+        if args.mapping:
+            try:
+                mapping = json.loads(args.mapping.read_text())
+            except (OSError, ValueError) as e:
+                print(f"error: cannot read {args.mapping}: {e}", file=sys.stderr)
+                return 2
+            form_id = runner.detect_mapping_form(mapping)
+            if form_id is None:
+                print(
+                    f"error: {args.mapping} was not compiled for a bundled form (fingerprint mismatch)",
+                    file=sys.stderr,
+                )
+                return 2
+            if args.form and form_id not in forms:
+                print(
+                    f"error: {args.mapping} is for {form_id}, not {', '.join(forms)}",
+                    file=sys.stderr,
+                )
+                return 2
+            rep = runner.run_eval(
+                [form_id],
+                profiles,
+                mapping=mapping,
+                price_in=args.price_in,
+                price_out=args.price_out,
+            )
+        elif args.from_keys:
+            reps = [
+                runner.run_eval(
+                    [f],
+                    profiles,
+                    mapping=runner.solve_mapping_from_keys(f),
+                    price_in=args.price_in,
+                    price_out=args.price_out,
+                )
+                for f in forms
+            ]
+            rep = reps[0]
+            rep.runs = [r for x in reps for r in x.runs]
+            rep.mapping = {
+                "form_name": "bundled forms, offline solver",
+                "status": "draft",
+                **{
+                    k: sum(x.mapping[k] for x in reps)
+                    for k in (
+                        "field_bindings",
+                        "repeat_group_bindings",
+                        "low_confidence",
+                        "unmapped_fields",
+                    )
+                },
+            }
+        else:
+            rep = runner.run_eval(forms, profiles)
+    except (KeyError, ValueError) as e:  # a golden or profile missing, or a bad mapping
+        print(f"error: {type(e).__name__}: {e}", file=sys.stderr)
+        return 2
+
+    print(runner.render_text(rep, gate))
+    if args.json_out:
+        args.json_out.write_text(json.dumps(rep.to_dict(), indent=2) + "\n")
+        print(f"\nwrote {args.json_out}")
+    if args.md:
+        args.md.write_text(runner.render_markdown(rep, gate))
+        print(f"wrote {args.md}")
+    return 0 if gate is None or rep.passes(gate) else 1
+
+
+def _serve(args) -> int:
+    from formpilot.web import serve
+
+    return serve(args.host, args.port)
 
 
 def _read_mapping(path: Path):
