@@ -1,4 +1,4 @@
-"""Command line: ``formpilot inspect forms/cms-855i.pdf``."""
+"""Command line: ``formpilot inspect forms/cms-855i.pdf``, ``formpilot fill ...``."""
 
 from __future__ import annotations
 
@@ -8,7 +8,10 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import pymupdf
+
 from formpilot.extract import FormStructure, NotAFillableForm, inspect_pdf
+from formpilot.schema import InvalidProfile
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -22,18 +25,98 @@ def main(argv: list[str] | None = None) -> int:
         "--json", type=Path, metavar="OUT", help="Also write the full structure as JSON."
     )
 
+    f = sub.add_parser(
+        "fill", help="Fill a form's fields from a provider profile, deterministically (no model)."
+    )
+    f.add_argument("pdf", type=Path, help="the blank fillable PDF")
+    src = f.add_mutually_exclusive_group(required=True)
+    src.add_argument("--profile", type=Path, help="provider profile JSON (see profiles/)")
+    src.add_argument("--values", type=Path, help="JSON of field values (golden file or flat map)")
+    f.add_argument("--out", type=Path, required=True, help="where to write the filled PDF")
+    f.add_argument("--form", help="field key to use (default: detected from the PDF)")
+
     args = parser.parse_args(argv)
     if args.command == "inspect":
+        return _inspect(args)
+    return _fill(args)
+
+
+def _load_form(pdf: Path) -> FormStructure | None:
+    """Open and inspect a PDF; print a one-line reason and return None if we can't."""
+    if not pdf.exists():
+        print(f"error: no such file: {pdf}", file=sys.stderr)
+    elif pdf.is_dir():
+        print(f"error: {pdf} is a directory, not a PDF", file=sys.stderr)
+    else:
         try:
-            form = inspect_pdf(args.pdf)
+            return inspect_pdf(pdf)
         except NotAFillableForm as e:
-            print(f"{args.pdf}: {e}", file=sys.stderr)
-            return 2
-        print(render_outline(form, show_fields=args.fields))
-        if args.json:
-            args.json.write_text(json.dumps(form.to_dict(), indent=2, ensure_ascii=False))
-            print(f"\nWrote {args.json}")
+            print(f"error: {pdf}: {e}", file=sys.stderr)
+        except (pymupdf.FileDataError, pymupdf.EmptyFileError, RuntimeError):
+            print(f"error: {pdf} is not a readable PDF", file=sys.stderr)
+    return None
+
+
+def _inspect(args) -> int:
+    form = _load_form(args.pdf)
+    if form is None:
+        return 2
+    print(render_outline(form, show_fields=args.fields))
+    if args.json:
+        args.json.parent.mkdir(parents=True, exist_ok=True)
+        args.json.write_text(json.dumps(form.to_dict(), indent=2, ensure_ascii=False))
+        print(f"\nWrote {args.json}")
     return 0
+
+
+def _fill(args) -> int:
+    from formpilot.evals.scoring import score
+    from formpilot.fill import (
+        NoKeyForForm,
+        base_values,
+        fill_pdf,
+        golden_from_profile,
+        golden_from_values,
+        overflow_count,
+        read_values,
+        without_overflow,
+    )
+
+    form = _load_form(args.pdf)
+    if form is None:
+        return 2
+    try:
+        if args.profile:
+            golden = golden_from_profile(args.profile, form, args.form)
+        else:
+            golden = golden_from_values(args.values, form)
+    except (NoKeyForForm, InvalidProfile) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    except (OSError, ValueError) as e:  # missing file, bad JSON
+        print(f"error: cannot read {args.profile or args.values}: {e}", file=sys.stderr)
+        return 2
+
+    report = fill_pdf(args.pdf, base_values(golden), args.out)
+    result = score(without_overflow(golden), read_values(args.out), form)
+    scored = result.scored
+    ok = sum(r.match for r in scored)
+
+    print(f"Form      {form.title}")
+    print(f"Source    {golden.form} field key, profile '{golden.profile_id}'")
+    print(f"Filled    {report.count} fields -> {args.out}")
+    print(f"Read-back {ok}/{len(scored)} filled values match ({result.accuracy:.0%})")
+    for w in report.warnings:
+        print(f"warning: {w}", file=sys.stderr)
+    if report.unknown:
+        print(f"warning: no such field on the form: {', '.join(report.unknown)}", file=sys.stderr)
+    if n := overflow_count(golden):
+        print(
+            f"note: {n} overflow item(s) need copied pages or continuation rows; "
+            "not filled in this version",
+            file=sys.stderr,
+        )
+    return 0 if result.accuracy == 1.0 and not report.unknown else 1
 
 
 def render_outline(form: FormStructure, show_fields: bool = False) -> str:

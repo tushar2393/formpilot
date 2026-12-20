@@ -18,7 +18,8 @@ cost results) arrives with milestone 9.
 | 1. Form inspection and extraction, outline CLI | done |
 | 2. Provider schema, synthetic profiles, transforms, golden data, scoring | done |
 | 3. Compile step with Claude | next |
-| 4 to 9 | planned |
+| 5. Deterministic fill engine (first cut: `formpilot fill`) | done, using the hand-written field keys as the mapping |
+| 4, 6 to 9 | planned |
 
 ## Quick start
 
@@ -28,8 +29,28 @@ pip install -e '.[dev]'
 formpilot inspect forms/cms-855i.pdf            # outline, repeat groups, label conflicts
 formpilot inspect forms/cms-855i.pdf --fields   # every field under its section
 formpilot inspect forms/cms-855i.pdf --json out/cms-855i.json
+formpilot fill forms/cms-855i.pdf --profile profiles/simple.json --out out/cms-855i-filled.pdf
+formpilot fill forms/edge-case-test-form.pdf --profile profiles/simple.json --out out/edge-case-filled.pdf
 pytest
 ```
+
+## Filling a form
+
+```bash
+formpilot fill forms/cms-855i.pdf --profile profiles/simple.json --out out/cms-855i-filled.pdf
+formpilot fill FORM.pdf --values values.json --out out/filled.pdf   # explicit {field: value} map
+```
+
+`fill` makes no model or network calls. It reads a provider profile, turns it into field
+values with the form's field key (the same hand-written key the golden data comes from;
+until the compile step exists it stands in for an approved mapping), writes the values into
+the PDF's own fields (text, comb boxes, checkboxes, radio groups, dropdowns), then reads the
+filled PDF back and checks every value. Exit code 0 means every written value read back
+correctly; 2 means bad input (missing file, not a PDF, no key for the form, invalid profile).
+
+Not done yet: profiles with more items than the form has slots (extra locations, licences,
+adverse actions) need copied pages or continuation rows. `fill` reports how many such items
+it skipped instead of guessing.
 
 ## Forms
 
@@ -91,7 +112,7 @@ formpilot/schema/    provider profile JSON Schema, validation, path resolver
 formpilot/transforms/ the closed transform library
 formpilot/evals/     golden data, field keys, scoring
 formpilot/fill/      deterministic fill engine (milestone 5); never imports the model
-formpilot/cli.py     `formpilot inspect`
+formpilot/cli.py     `formpilot inspect`, `formpilot fill`
 scripts/             generators for synthetic fixtures
 tests/               pytest; includes the guard that keeps the fill path model-free
 ```
