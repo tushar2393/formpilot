@@ -1,0 +1,272 @@
+{
+  "mode": "mapping",
+  "accuracy": 0.7849,
+  "correct": 73,
+  "scored": 93,
+  "forms": {
+    "edge-case": {
+      "correct": 73,
+      "scored": 93,
+      "accuracy": 0.7849
+    }
+  },
+  "runs": [
+    {
+      "form": "edge-case",
+      "profile": "adverse-action",
+      "correct": 21,
+      "scored": 25,
+      "accuracy": 0.84,
+      "filled": 18,
+      "pages_added": 1,
+      "copies": 0,
+      "continuation_rows": 2,
+      "fill_ms": 16,
+      "unknown_fields": [],
+      "mismatches": [
+        {
+          "key": "practice_name",
+          "expected": "Fictional Heart Clin",
+          "actual": ""
+        },
+        {
+          "key": "enrollment_type",
+          "expected": "Individual",
+          "actual": ""
+        },
+        {
+          "key": "billing_same",
+          "expected": true,
+          "actual": false
+        },
+        {
+          "key": "lic_exp_1",
+          "expected": "",
+          "actual": "08/01/1996"
+        }
+      ]
+    },
+    {
+      "form": "edge-case",
+      "profile": "many-locations",
+      "correct": 13,
+      "scored": 17,
+      "accuracy": 0.7647,
+      "filled": 16,
+      "pages_added": 0,
+      "copies": 0,
+      "continuation_rows": 0,
+      "fill_ms": 8,
+      "unknown_fields": [],
+      "mismatches": [
+        {
+          "key": "practice_name",
+          "expected": "Testcase Health Test",
+          "actual": "Testcase Health Part"
+        },
+        {
+          "key": "enrollment_type",
+          "expected": "Group",
+          "actual": ""
+        },
+        {
+          "key": "billing_same",
+          "expected": false,
+          "actual": true
+        },
+        {
+          "key": "lic_exp_1",
+          "expected": "",
+          "actual": "09/01/2002"
+        }
+      ]
+    },
+    {
+      "form": "edge-case",
+      "profile": "multi-state",
+      "correct": 18,
+      "scored": 23,
+      "accuracy": 0.7826,
+      "filled": 22,
+      "pages_added": 2,
+      "copies": 1,
+      "continuation_rows": 0,
+      "fill_ms": 28,
+      "unknown_fields": [],
+      "mismatches": [
+        {
+          "key": "practice_name",
+          "expected": "Example Imaging Grou",
+          "actual": ""
+        },
+        {
+          "key": "enrollment_type",
+          "expected": "Individual",
+          "actual": ""
+        },
+        {
+          "key": "lic_exp_1",
+          "expected": "",
+          "actual": "03/01/2012"
+        },
+        {
+          "key": "lic_exp_2",
+          "expected": "",
+          "actual": "03/01/2013"
+        },
+        {
+          "key": "lic_exp_3",
+          "expected": "",
+          "actual": "03/01/2014"
+        }
+      ]
+    },
+    {
+      "form": "edge-case",
+      "profile": "simple",
+      "correct": 12,
+      "scored": 16,
+      "accuracy": 0.75,
+      "filled": 13,
+      "pages_added": 0,
+      "copies": 0,
+      "continuation_rows": 0,
+      "fill_ms": 7,
+      "unknown_fields": [],
+      "mismatches": [
+        {
+          "key": "practice_name",
+          "expected": "Placeholder Family P",
+          "actual": ""
+        },
+        {
+          "key": "enrollment_type",
+          "expected": "Individual",
+          "actual": ""
+        },
+        {
+          "key": "billing_same",
+          "expected": true,
+          "actual": false
+        },
+        {
+          "key": "lic_exp_1",
+          "expected": "",
+          "actual": "07/01/2010"
+        }
+      ]
+    },
+    {
+      "form": "edge-case",
+      "profile": "sparse",
+      "correct": 9,
+      "scored": 12,
+      "accuracy": 0.75,
+      "filled": 10,
+      "pages_added": 0,
+      "copies": 0,
+      "continuation_rows": 0,
+      "fill_ms": 7,
+      "unknown_fields": [],
+      "mismatches": [
+        {
+          "key": "practice_name",
+          "expected": "Sparsefield NP Care",
+          "actual": ""
+        },
+        {
+          "key": "enrollment_type",
+          "expected": "Individual",
+          "actual": ""
+        },
+        {
+          "key": "lic_exp_1",
+          "expected": "",
+          "actual": "05/05/2018"
+        }
+      ]
+    }
+  ],
+  "by_type": {
+    "checkbox": {
+      "correct": 5,
+      "scored": 8,
+      "accuracy": 0.625
+    },
+    "combobox": {
+      "correct": 2,
+      "scored": 2,
+      "accuracy": 1.0
+    },
+    "radio": {
+      "correct": 0,
+      "scored": 5,
+      "accuracy": 0.0
+    },
+    "text": {
+      "correct": 66,
+      "scored": 78,
+      "accuracy": 0.8462
+    }
+  },
+  "by_section": {
+    "1": {
+      "correct": 44,
+      "scored": 57,
+      "accuracy": 0.7719
+    },
+    "2": {
+      "correct": 16,
+      "scored": 23,
+      "accuracy": 0.6957
+    },
+    "3": {
+      "correct": 13,
+      "scored": 13,
+      "accuracy": 1.0
+    }
+  },
+  "by_repeat": {
+    "repeat group": {
+      "correct": 24,
+      "scored": 31,
+      "accuracy": 0.7742
+    },
+    "single": {
+      "correct": 49,
+      "scored": 62,
+      "accuracy": 0.7903
+    }
+  },
+  "by_cross_page": {
+    "cross-page": {
+      "correct": 16,
+      "scored": 23,
+      "accuracy": 0.6957
+    },
+    "same page": {
+      "correct": 57,
+      "scored": 70,
+      "accuracy": 0.8143
+    }
+  },
+  "mapping": {
+    "form_name": "FormPilot Edge-Case Test Form (synthetic, not a real form)",
+    "status": "approved",
+    "field_bindings": 14,
+    "repeat_group_bindings": 2,
+    "low_confidence": 1,
+    "unmapped_fields": 1,
+    "copy_sections": []
+  },
+  "compiler": {
+    "provider": "openrouter",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "calls": 1,
+    "input_tokens": 7506,
+    "output_tokens": 4731,
+    "latency_ms": 74385,
+    "estimated_cost_usd": 0.0,
+    "model_driven": true
+  }
+}

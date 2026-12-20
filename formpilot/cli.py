@@ -63,6 +63,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     c.add_argument("--sections", help="comma-separated section paths to compile, e.g. 2,4/B")
     c.add_argument("--max-fields", type=int, help="split sections larger than this (default 120)")
+    c.add_argument(
+        "--jobs",
+        type=int,
+        default=1,
+        help="model calls to run in parallel (default 1; same mapping)",
+    )
 
     c.add_argument(
         "--from-keys",
@@ -236,6 +242,7 @@ def _compile(args) -> int:
             client,
             sections=sections,
             max_fields=args.max_fields,
+            jobs=args.jobs,
             progress=lambda m: print(m, file=sys.stderr),
         )
     except ValueError as e:  # e.g. unknown --sections path

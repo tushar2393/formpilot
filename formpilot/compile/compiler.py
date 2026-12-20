@@ -9,6 +9,7 @@ mapping so the reviewer (milestone 4) sees it.
 from __future__ import annotations
 
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
@@ -193,6 +194,7 @@ def compile_form(
     max_fields: int | None = None,
     progress: Callable[[str], None] | None = None,
     now: datetime | None = None,
+    jobs: int = 1,
 ) -> CompileResult:
     system = build_system_prompt()
     chunks = plan_chunks(form, sections, **({"max_fields": max_fields} if max_fields else {}))
@@ -208,20 +210,7 @@ def compile_form(
     bound_groups: set[str] = set()
     unmapped: dict[str, str] = {}
 
-    for n, chunk in enumerate(chunks, start=1):
-        if progress:
-            progress(f"[{n}/{len(chunks)}] {chunk.chunk_id}: {len(chunk.fields)} fields")
-        cid = f"chunk:{chunk.chunk_id}"
-        try:
-            reply = client.complete_json(system, chunk.user_prompt)
-        except ModelError as e:
-            mapping.issues.append(err(cid, f"model call failed: {e}"))
-            result.failed_chunks.append(chunk.chunk_id)
-            for f in chunk.fields:
-                unmapped.setdefault(f.name, "compile failed for this section")
-            if "HTTP 401" in str(e) or "HTTP 403" in str(e):
-                break  # a bad key will fail every chunk; stop early
-            continue
+    def _apply_reply(chunk, cid, reply):
         info.calls += 1
         info.input_tokens += reply.input_tokens
         info.output_tokens += reply.output_tokens
@@ -265,6 +254,35 @@ def compile_form(
                         unmapped.setdefault(fname, f"group {g.group_id} {why}")
         for u in um:
             unmapped.setdefault(u.field_name, u.reason)
+
+    def call(n: int, chunk):
+        if progress:
+            progress(f"[{n}/{len(chunks)}] {chunk.chunk_id}: {len(chunk.fields)} fields")
+        try:
+            return client.complete_json(system, chunk.user_prompt)
+        except ModelError as e:
+            return e
+
+    # Model calls may run in parallel (jobs > 1); replies are applied in chunk order,
+    # so the mapping is the same whatever the order they finish in.
+    pool = ThreadPoolExecutor(max_workers=max(1, jobs))
+    futures = [pool.submit(call, n, c) for n, c in enumerate(chunks, start=1)]
+    try:
+        for chunk, future in zip(chunks, futures, strict=True):
+            cid = f"chunk:{chunk.chunk_id}"
+            reply = future.result()
+            if isinstance(reply, ModelError):
+                e = reply
+                mapping.issues.append(err(cid, f"model call failed: {e}"))
+                result.failed_chunks.append(chunk.chunk_id)
+                for f in chunk.fields:
+                    unmapped.setdefault(f.name, "compile failed for this section")
+                if "HTTP 401" in str(e) or "HTTP 403" in str(e):
+                    break  # a bad key will fail every chunk; stop early
+                continue
+            _apply_reply(chunk, cid, reply)
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)
 
     covered = set(bound) | {
         n
