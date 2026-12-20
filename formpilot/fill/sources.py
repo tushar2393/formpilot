@@ -15,6 +15,7 @@ from pathlib import Path
 from formpilot.evals.golden import GOLDEN_DIR, Expected, Golden
 from formpilot.evals.keys import KEYS
 from formpilot.extract.models import FormStructure
+from formpilot.fill.overflow import ContinuationSheet
 from formpilot.schema import load_profile
 
 
@@ -73,6 +74,21 @@ def overflow_count(golden: Golden) -> int:
     return sum(len(c) for c in golden.copies.values()) + sum(
         len(r) for r in golden.continuation.values()
     )
+
+
+def continuation_sheets(golden: Golden, form: FormStructure) -> list[ContinuationSheet]:
+    """Golden continuation rows (table rows beyond the slots) as sheets to append."""
+    sheets = []
+    groups = {g.group_id: g for g in form.repeat_groups}
+    for gid, rows in golden.continuation.items():
+        grp = groups.get(gid)
+        if not grp or not rows:
+            continue
+        title = next((s.title for s in form.sections if s.path == grp.section_path), gid)
+        sheets.append(
+            ContinuationSheet(gid, f"{grp.section_path} {title}", "", list(grp.roles), rows)
+        )
+    return sheets
 
 
 def without_overflow(golden: Golden) -> Golden:

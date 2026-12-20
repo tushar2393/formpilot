@@ -18,9 +18,9 @@ cost results) arrives with milestone 9.
 | 1. Form inspection and extraction, outline CLI | done |
 | 2. Provider schema, synthetic profiles, transforms, golden data, scoring | done |
 | 3. Compile step (model maps a form once, provider-agnostic) | done: `formpilot compile` writes a validated draft mapping |
-| 4. Human review and approval of a mapping | next |
-| 5. Deterministic fill engine (first cut: `formpilot fill`) | done, using the hand-written field keys as the mapping |
-| 6 to 9 | planned |
+| 4. Human review and approval of a mapping (`formpilot review`, `formpilot approve`) | done |
+| 5. Deterministic fill from approved mappings, with overflow pages (`formpilot fill --mapping`) | done; the hand-written field keys remain as the oracle for `--profile` |
+| 6 to 9 | planned (eval harness, upload-to-filled-PDF demo) |
 
 ## Quick start
 
@@ -57,6 +57,33 @@ profile path feeds it and which transform to apply. The result is a **draft** `F
   in the mapping's `issues`.
 - **`--dry-run`** prints the section chunks, prompt sizes and token estimates without any API call.
 - **Isolation.** `formpilot.fill` never imports `formpilot.compile` (guarded by `tests/test_runtime_guard.py`).
+
+## Review, approve, fill (milestones 4 and 5)
+
+```bash
+formpilot compile forms/cms-855i.pdf --from-keys --out out/cms.draft.json   # offline stand-in for a model run
+formpilot review  out/cms.draft.json --pdf forms/cms-855i.pdf --out out/review.md
+formpilot approve out/cms.draft.json --pdf forms/cms-855i.pdf --by "Your Name" --notes "..." --out out/cms.approved.json
+formpilot fill forms/cms-855i.pdf --profile profiles/many-locations.json --mapping out/cms.approved.json --out out/filled.pdf
+```
+
+- **review** prints the fingerprint check, bindings by confidence, every low-confidence binding, unmapped
+  fields with reasons and all validation issues; `--out` saves it as Markdown.
+- **approve** re-validates against the PDF. A fingerprint mismatch or any validation *error* always blocks;
+  *warnings* need `--force`. It records `approved_by`, `approved_at` (UTC) and `approval_notes`.
+- **fill --mapping** refuses draft mappings and mappings compiled for a different PDF (exit 2). It runs the
+  bindings with only the path language and the transform library; `formpilot.fill` never imports
+  `formpilot.compile` (enforced by `tests/test_runtime_guard.py`).
+- **Overflow.** A profile with more items than the form has room for is handled without guessing:
+  sections the form says to "copy and complete" (plus any in the mapping's `copy_sections`) get their pages
+  appended as extra copies, with every widget renamed `copy:<section>:<n>:<field>` so each copy fills
+  independently; tables with more rows than slots get the extra rows on appended continuation sheets.
+  `fill` reports the pages added. Example: `many-locations` on CMS-855I appends 8 pages (4 extra copies of
+  Section 4B, two pages each).
+- **`compile --from-keys`** solves a mapping from the hand-written answer keys and sample profiles. It needs no
+  API key and is a stand-in until a model run is available. It only learns what the five sample profiles reveal:
+  fields blank in every sample come out unmapped, and a binding several paths would satisfy is marked low
+  confidence, so review it before approving.
 
 ## Filling a form
 
